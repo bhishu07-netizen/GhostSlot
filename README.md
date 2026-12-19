@@ -6,6 +6,8 @@ GhostSlot does one job: it shows which classrooms, labs, lecture halls and libra
 **empty right now** (no class timetabled, nobody has booked it), how long they stay empty,
 and lets you book one. That's it. No Wi-Fi sensing, no cameras, no crowd monitoring.
 
+**Look (v0.7, Dec 2026):** one screen on laptops. A code-drawn WebGL ghost on the left (its mint orbiting dots are the rooms free right now), a live readout of free rooms, best pick, your booking timer and the clock, and a glass workspace on the right with pill navigation. Phones get the same pieces stacked.
+
 **Who it's for**
 
 | Login | What they get |

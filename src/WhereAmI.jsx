@@ -88,7 +88,7 @@ export default function WhereAmI({ places, location, onSet, onClear, compact = f
 
       {picking && (
         <select autoFocus defaultValue="" onChange={(e) => pick(e.target.value)} aria-label="Pick where you are"
-          style={{ width: "100%", background: "#07060C", color: C.text, border: `1px solid ${C.line}`, borderRadius: 10, padding: "9px 10px", fontSize: 13 }}>
+          style={{ width: "100%", background: "rgba(0,0,0,0.32)", color: C.text, border: `1px solid ${C.line}`, borderRadius: 10, padding: "9px 10px", fontSize: 13 }}>
           <option value="" disabled>I'm at…</option>
           {groups.map(([g, ps]) => (
             <optgroup key={g} label={g}>

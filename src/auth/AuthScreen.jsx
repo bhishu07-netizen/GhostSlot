@@ -10,7 +10,7 @@ import PrivacyNotice from "./PrivacyNotice";
 
 // ── SkillTwin palette ───────────────────────────────────────────────────────
 const C = {
-  bg: "#07060C", card: "#100D1B", raised: "#1A1630", line: "rgba(196,181,253,0.07)", line2: "#322A50",
+  bg: "#050409", card: "rgba(255,255,255,0.04)", raised: "rgba(255,255,255,0.07)", line: "rgba(196,181,253,0.07)", line2: "#322A50",
   text: "#F4F1FF", sub: "#A39CC4", muted: "#6A6390", silver: "#C4B5FD", ink: "#0A0812",
   green: "#3DDC97", amber: "#F5B544", red: "#FF8B8B",
 };
@@ -21,8 +21,8 @@ const silverBtn = {
   display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
 };
 const ghostBtn = { background: C.raised, color: C.text, border: `1px solid ${C.line2}`, borderRadius: 12, padding: "12px 14px", fontWeight: 600, fontSize: 13.5, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 };
-const inputStyle = { width: "100%", background: "#0B0914", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "12px 12px 12px 36px", color: C.text, fontSize: 13.5, outline: "none" };
-const selectStyle = { flex: 1, minWidth: 0, background: "#0B0914", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "12px 10px", color: C.text, fontSize: 13.5, outline: "none", appearance: "auto" };
+const inputStyle = { width: "100%", background: "rgba(0,0,0,0.32)", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "12px 12px 12px 36px", color: C.text, fontSize: 13.5, outline: "none" };
+const selectStyle = { flex: 1, minWidth: 0, background: "rgba(0,0,0,0.32)", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "12px 10px", color: C.text, fontSize: 13.5, outline: "none", appearance: "auto" };
 
 // Same rules the server enforces (server/security.js) — checked here only
 // to give instant feedback; the server is the authority.
@@ -222,7 +222,7 @@ function GuardianPending({ pending, onDone }) {
         <div style={{ fontSize: 13, color: C.sub, lineHeight: 1.55, marginTop: 6 }}>
           Send them this link. They'll see what GhostSlot stores, confirm they're your parent or guardian, and approve. Then log in with your roll number and password.
         </div>
-        <div style={{ marginTop: 12, background: "#0B0914", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "10px 12px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, wordBreak: "break-all", color: C.silver }}>{pending.link}</div>
+        <div style={{ marginTop: 12, background: "rgba(0,0,0,0.32)", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "10px 12px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, wordBreak: "break-all", color: C.silver }}>{pending.link}</div>
         <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button onClick={share} style={{ ...silverBtn, flex: 1, padding: "10px 12px", fontSize: 13.5 }}>Send to parent</button>
           <button onClick={copy} style={{ ...ghostBtn, flex: 1, padding: "10px 12px" }}>{copied ? "Copied ✓" : "Copy link"}</button>
@@ -299,7 +299,7 @@ function AboutGhostSlot() {
   );
 }
 
-export default function AuthScreen({ onAuthed }) {
+export default function AuthScreen({ onAuthed, embedded = false }) {
   const [mode, setMode] = useState("login");
   const [role, setRoleState] = useState("student");
   const [department, setDepartment] = useState("");
@@ -391,7 +391,7 @@ export default function AuthScreen({ onAuthed }) {
   const blocked = mode === "signup" && blockedUntil;
 
   return (
-    <div style={{ fontFamily: "'Inter', sans-serif", minHeight: "100vh", color: C.text, background: "radial-gradient(640px 420px at 50% 18%, rgba(190,196,212,.12), transparent 65%), #07060C" }}>
+    <div style={embedded ? { fontFamily: "'Inter', sans-serif", color: C.text } : { fontFamily: "'Inter', sans-serif", minHeight: "100vh", color: C.text, background: "radial-gradient(640px 420px at 50% 18%, rgba(190,196,212,.12), transparent 65%), #07060C" }}>
       <style>{`
         * { box-sizing: border-box; }
         input::placeholder { color: #6A6390; }
@@ -400,7 +400,7 @@ export default function AuthScreen({ onAuthed }) {
         @keyframes gs-spin { to { transform: rotate(360deg); } }
         .gs-spin { animation: gs-spin 0.9s linear infinite; }
       `}</style>
-      <div style={{ maxWidth: 440, margin: "0 auto", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: "100vh", padding: "28px 22px" }}>
+      <div style={{ maxWidth: 440, margin: "0 auto", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: embedded ? 0 : "100vh", padding: embedded ? "22px 22px 28px" : "28px 22px" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24 }}>
           <BrandMark size={64} glow />
           <h1 style={{ margin: "12px 0 0", fontSize: "inherit", fontWeight: "inherit" }}><Wordmark size={28} /></h1>

@@ -45,7 +45,7 @@ export default function PrivacyNotice({ onClose }) {
       <div role="dialog" aria-modal="true" aria-labelledby="pn-title" style={{ position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: "min(92vw, 520px)", maxHeight: "86vh", overflowY: "auto", background: "linear-gradient(180deg, #141123, #0E0B18)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 22, zIndex: 61, padding: 22, boxShadow: "0 30px 80px rgba(0,0,0,0.6)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 11, background: "#1A1630", border: "1px solid #322A50", display: "flex", alignItems: "center", justifyContent: "center" }}><ShieldCheck size={17} color="#C4B5FD" /></div>
+            <div style={{ width: 34, height: 34, borderRadius: 11, background: "rgba(255,255,255,0.06)", border: "1px solid #322A50", display: "flex", alignItems: "center", justifyContent: "center" }}><ShieldCheck size={17} color="#C4B5FD" /></div>
             <div id="pn-title" style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 18 }}>Privacy notice</div>
           </div>
           <button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", padding: 4 }}><X size={18} color="#A39CC4" /></button>

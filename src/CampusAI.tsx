@@ -274,7 +274,7 @@ export default function CampusAI({ buildContext, onViewSpace }) {
                   <button
                     key={i}
                     onClick={() => send(p.text)}
-                    style={{ background: "#120F1E", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 999, padding: "7px 11px", fontSize: 11.5, color: "#CFC7EC", cursor: "pointer" }}
+                    style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 999, padding: "7px 11px", fontSize: 11.5, color: "#CFC7EC", cursor: "pointer" }}
                   >
                     {p.icon} {p.text}
                   </button>
@@ -288,10 +288,10 @@ export default function CampusAI({ buildContext, onViewSpace }) {
                   value={speechLang}
                   onChange={(e) => setSpeechLang(e.target.value)}
                   aria-label="Speech language"
-                  style={{ background: "#120F1E", color: "#A39CC4", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, fontSize: 11, padding: "6px 4px" }}
+                  style={{ background: "rgba(255,255,255,0.035)", color: "#A39CC4", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, fontSize: 11, padding: "6px 4px" }}
                 >
                   {SPEECH_LANGS.map((l) => (
-                    <option key={l.code} value={l.code} style={{ background: "#120F1E" }}>
+                    <option key={l.code} value={l.code} style={{ background: "rgba(255,255,255,0.035)" }}>
                       {l.label}
                     </option>
                   ))}
@@ -304,7 +304,7 @@ export default function CampusAI({ buildContext, onViewSpace }) {
                   if (e.key === "Enter") send();
                 }}
                 placeholder="Ask CampusAI anything…"
-                style={{ flex: 1, background: "#120F1E", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 12, padding: "10px 12px", color: "#F4F1FF", fontSize: 13, outline: "none" }}
+                style={{ flex: 1, background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 12, padding: "10px 12px", color: "#F4F1FF", fontSize: 13, outline: "none" }}
               />
               {speechSupported && (
                 <button

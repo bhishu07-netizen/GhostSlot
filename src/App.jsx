@@ -16,6 +16,7 @@ import { api } from "./api";
 import { ROOM_POSITIONS } from "./campus";
 import WhereAmI from "./WhereAmI";
 import ErrorBoundary from "./ErrorBoundary";
+import GhostCanvas from "./brand/GhostCanvas";
 import { placeList, findPlace, walkMinutes, walkLabel, loadLocation, saveLocation } from "./location";
 import { loadState, saveState, clearState, cleanSlots, cleanRoomSlots } from "./persist";
 
@@ -24,7 +25,7 @@ const CampusAI = lazy(() => import("./CampusAI"));
 const CampusMap = lazy(() => import("./CampusMap"));
 const FacultyHome = lazy(() => import("./roles/FacultyHome"));
 function ScreenLoading() {
-  return <div role="status" style={{ margin: "0 18px", padding: 18, borderRadius: 16, background: "#120F1E", border: "1px solid rgba(196,181,253,0.14)", color: "#A39CC4", fontSize: 13 }}>Loading…</div>;
+  return <div role="status" style={{ margin: "0 18px", padding: 18, borderRadius: 16, background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.14)", color: "#A39CC4", fontSize: 13 }}>Loading…</div>;
 }
 
 // =========================================================================
@@ -385,7 +386,7 @@ function RoomCard({ room, status, prefs, booking, onBook, hasActiveBooking, high
   const isMine = booking && booking.roomId === room.id;
   const canBook = room.bookable !== false && status.free && !hasActiveBooking;
   return (
-    <div style={{ background: "#120F1E", border: highlight ? "1px solid rgba(167,139,250,0.4)" : "1px solid rgba(196,181,253,0.07)", borderRadius: 18, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ background: "rgba(255,255,255,0.035)", border: highlight ? "1px solid rgba(167,139,250,0.4)" : "1px solid rgba(196,181,253,0.07)", borderRadius: 18, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div>
           <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 17, fontWeight: 700, color: "#F4F1FF" }}>{room.name}</div>
@@ -433,10 +434,10 @@ function TimeDayPicker({ day, setDay, time, setTime, live, onLive, onDemo }) {
   const chip = (active) => ({ background: active ? "rgba(61,220,151,0.14)" : "rgba(196,181,253,0.05)", color: active ? "#3DDC97" : "#D2C8F5",
     border: `1px solid ${active ? "rgba(61,220,151,0.35)" : "rgba(196,181,253,0.12)"}`, borderRadius: 999, padding: "2px 8px", fontSize: 10.5, cursor: "pointer", whiteSpace: "nowrap" });
   return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: "#120F1E", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 14, padding: "8px 10px" }}>
+    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 14, padding: "8px 10px" }}>
       <CalendarClock size={14} color="#A39CC4" />
       <select aria-label="Day" value={day} onChange={(e) => setDay(e.target.value)} style={ctl}>
-        {PICKER_DAYS.map((d) => <option key={d} value={d} style={{ background: "#120F1E" }}>{d}</option>)}
+        {PICKER_DAYS.map((d) => <option key={d} value={d} style={{ background: "rgba(255,255,255,0.035)" }}>{d}</option>)}
       </select>
       <span style={{ color: "#2D2648" }}>|</span>
       <input aria-label="Time" type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} style={ctl} />
@@ -452,7 +453,7 @@ function TimeDayPicker({ day, setDay, time, setTime, live, onLive, onDemo }) {
 
 function CsvImport({ label, hint, onFile, onTemplate, summary }) {
   return (
-    <div style={{ background: "#141123", border: "1px dashed rgba(167,139,250,0.35)", borderRadius: 14, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ background: "rgba(255,255,255,0.045)", border: "1px dashed rgba(167,139,250,0.35)", borderRadius: 14, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ fontSize: 12.5, fontWeight: 700, color: "#F4F1FF" }}>{label}</div>
         <button onClick={onTemplate} style={{ background: "none", border: "none", color: "#A39CC4", fontSize: 11, cursor: "pointer", display: "flex", alignItems: "center", gap: 3 }}>
@@ -500,17 +501,17 @@ function SlotForm({ day, onAdd, roomOptions, existingSlotsFor }) {
   }
 
   return (
-    <div style={{ background: "#1A1630", borderRadius: 14, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 14, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
       {roomOptions && (
-        <select value={roomId} onChange={(e) => setRoomId(e.target.value)} style={{ background: "#120F1E", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5 }}>
+        <select value={roomId} onChange={(e) => setRoomId(e.target.value)} style={{ background: "rgba(255,255,255,0.035)", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5 }}>
           {roomOptions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       )}
       <div style={{ display: "flex", gap: 8 }}>
-        <input type="time" value={start} onChange={(e) => setStart(e.target.value)} style={{ flex: 1, background: "#120F1E", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5 }} />
-        <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} style={{ flex: 1, background: "#120F1E", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5 }} />
+        <input type="time" value={start} onChange={(e) => setStart(e.target.value)} style={{ flex: 1, background: "rgba(255,255,255,0.035)", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5 }} />
+        <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} style={{ flex: 1, background: "rgba(255,255,255,0.035)", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5 }} />
       </div>
-      <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="subject / class code" style={{ background: "#120F1E", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5, outline: "none" }} />
+      <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="subject / class code" style={{ background: "rgba(255,255,255,0.035)", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5, outline: "none" }} />
       {error && <div style={{ fontSize: 11.5, color: "#FF8B8B" }}>{error}</div>}
       <button onClick={submit} style={{ background: "#E9E3FF", color: "#07060C", border: "none", borderRadius: 10, padding: "8px 10px", fontWeight: 700, fontSize: 12.5, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
         <Plus size={13} /> add to {day}'s timetable
@@ -522,7 +523,7 @@ function SlotForm({ day, onAdd, roomOptions, existingSlotsFor }) {
 function GhostSlotInfo() {
   const [open, setOpen] = useState(false);
   return (
-    <div style={{ background: "#120F1E", border: "1px solid rgba(196,181,253,0.07)", borderRadius: 14, padding: 12 }}>
+    <div style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.07)", borderRadius: 14, padding: 12 }}>
       <button onClick={() => setOpen((o) => !o)} style={{ background: "none", border: "none", color: "#A39CC4", fontSize: 12, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, width: "100%" }}>
         <Info size={13} color="#C4B5FD" /> What's a Ghost Slot? <span style={{ marginLeft: "auto" }}>{open ? "▾" : "▸"}</span>
       </button>
@@ -654,7 +655,7 @@ function FiltersPanel({ prefs, setPrefs, onClose, activeCount }) {
             </div>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#1A1630", borderRadius: 14, padding: "12px 14px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,0.06)", borderRadius: 14, padding: "12px 14px" }}>
             <div>
               <div style={{ fontSize: 13.5, fontWeight: 600 }}>Free rooms only</div>
               <div style={{ fontSize: 11.5, color: "#A39CC4", marginTop: 2 }}>Hide occupied rooms from results</div>
@@ -1159,13 +1160,33 @@ export default function GhostSlot() {
 
   if (!authChecked) {
     return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#07060C" }}>
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#050409" }}>
         <BrandMark size={48} glow />
       </div>
     );
   }
   if (!currentUser) {
-    return <AuthScreen onAuthed={handleAuthed} />;
+    return (
+      <div className="gx-root gx-auth">
+        <div className="gx-bg" aria-hidden="true" />
+        <header className="gx-nav"><a className="gx-word" href="/" aria-label="GhostSlot home"><BrandMark size={32} /><Wordmark size={19} /></a></header>
+        <main className="gx-layout">
+          <section className="gx-stage" aria-label="GhostSlot">
+            <GhostCanvas free={4} />
+            <div className="gx-copy">
+              <p className="gx-kicker">Chandigarh University · free rooms, from the timetable</p>
+              <h1>Find a free room<br /><em>before the bell.</em></h1>
+              <ul className="gx-auth-features">
+                <li><b>01</b>Say what you need, like "quiet room near CSE for an hour".</li>
+                <li><b>02</b>See empty rooms ranked by walking time from you.</li>
+                <li><b>03</b>Book one in a tap. It frees itself when you're done.</li>
+              </ul>
+            </div>
+          </section>
+          <section className="gx-panel" aria-label="Sign in"><AuthScreen onAuthed={handleAuthed} embedded /></section>
+        </main>
+      </div>
+    );
   }
 
   const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -1174,92 +1195,56 @@ export default function GhostSlot() {
   const view = navItems.some((n) => n.id === tab) ? tab : navItems[0].id;
   const roleMeta = ROLE_META[role];
 
+  const freeNow = roomsWithStatus.filter(({ status }) => status.free && !status.closed).length;
+  const pick = bestMatch && bestMatch.status.free ? bestMatch.room.name : "None free";
+  const currentLabel = navItems.find((n) => n.id === view)?.label;
+
   return (
-    <div className="gs-root" style={{ fontFamily: "'Inter', sans-serif", background: "#07060C", minHeight: "100vh", color: "#F4F1FF" }}>
-      <style>{`
-        * { box-sizing: border-box; }
-        ::-webkit-scrollbar { display: none; }
-        input::placeholder { color: #857DA8; }
-        @keyframes gs-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .gs-spin { animation: gs-spin 0.9s linear infinite; }
-        /* ── mobile defaults ── */
-        .gs-root { max-width: 460px; margin: 0 auto; padding-bottom: 84px; }
-        .gs-sidebar { display: none; }
-        .gs-desktop-topbar { display: none; }
-        /* ── desktop overrides ── */
-        @media (min-width: 768px) {
-          .gs-root { max-width: none; margin: 0; padding-bottom: 0; display: flex; height: 100vh; overflow: hidden; }
-          .gs-sidebar { display: flex; flex-direction: column; width: 240px; min-width: 240px; background: #0A0812; border-right: 1px solid rgba(196,181,253,0.07); height: 100vh; position: sticky; top: 0; overflow-y: auto; }
-          .gs-main { flex: 1; min-width: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
-          .gs-mobile-topbar { display: none !important; }
-          .gs-desktop-topbar { display: flex !important; align-items: center; justify-content: space-between; padding: 18px 32px; border-bottom: 1px solid rgba(196,181,253,0.06); position: sticky; top: 0; background: #07060C; z-index: 5; flex-shrink: 0; }
-          .gs-bottom-nav { display: none !important; }
-          .gs-tab-wrap { padding: 0 32px 32px; flex: 1; }
-          .gs-room-grid { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 14px !important; flex-direction: unset !important; }
-          .gs-timetable-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-        }
-      `}</style>
-
-      {/* desktop sidebar */}
-      <aside className="gs-sidebar">
-        <div style={{ padding: "22px 20px 18px", borderBottom: "1px solid rgba(196,181,253,0.07)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <BrandMark size={34} />
-            <Wordmark size={20} />
-          </div>
-          <div style={{ fontSize: 10.5, color: "#4E4670" }}>free rooms, from the timetable</div>
-        </div>
-        <nav style={{ padding: "14px 12px", flex: 1 }}>
-          {navItems.map(n => { const Icon = n.icon; const active = view === n.id; return (
-            <button key={n.id} onClick={() => setTab(n.id)} style={{ width: "100%", background: active ? "rgba(167,139,250,0.15)" : "none", border: active ? "1px solid rgba(167,139,250,0.25)" : "1px solid transparent", borderRadius: 10, padding: "10px 12px", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, color: active ? "#E9E3FF" : "#857DA8", marginBottom: 4, textAlign: "left", transition: "all 150ms" }}>
-              <Icon size={17} /><span style={{ fontWeight: 600, fontSize: 13.5 }}>{n.label}</span>
+    <div className="gx-root">
+      <div className="gx-bg" aria-hidden="true" />
+      <header className="gx-nav">
+        <a className="gx-word" href="/" aria-label="GhostSlot home"><BrandMark size={32} /><Wordmark size={19} /></a>
+        <nav className="gx-pill" aria-label="Sections">
+          {navItems.map((n) => { const Icon = n.icon; return (
+            <button key={n.id} type="button" className={view === n.id ? "on" : ""} aria-current={view === n.id ? "page" : undefined} onClick={() => setTab(n.id)}>
+              <Icon size={14} />{n.label}
             </button>
-          );})}
+          ); })}
         </nav>
-        <div style={{ padding: "14px 20px", borderTop: "1px solid rgba(196,181,253,0.07)" }}>
-          <div style={{ fontWeight: 700, fontSize: 13, color: "#F4F1FF" }}>{currentUser.name}</div>
-          <div style={{ fontSize: 11, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace", marginBottom: 10 }}>{currentUser.roll} · {ROLE_META[currentUser.role]?.label || "Student"}</div>
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-            <button onClick={() => handleLogout()} style={{ background: "none", border: "none", color: "#FF8B8B", fontSize: 11, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 3 }}><LogOut size={11} /> logout</button>
-          </div>
+        <div className="gx-right">
+          <span className="gx-user"><b>{currentUser.name}</b>
+            <button type="button" className="gx-iconbtn" onClick={() => handleLogout()} aria-label="Log out" title="Log out"><LogOut size={14} /></button>
+          </span>
         </div>
-      </aside>
-      {/* desktop: gs-main wraps everything else */}
-      <div className="gs-main">
-      {/* desktop topbar */}
-      <div className="gs-desktop-topbar">
-        <div>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 20 }}>{navItems.find(n => n.id === view)?.label}</div>
-          <div style={{ fontSize: 11.5, color: "#A39CC4", marginTop: 2 }}>{roleMeta.tagline}</div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <TimeDayPicker {...pickerProps} />
-        </div>
-      </div>
-      {/* mobile topbar */}
-      <div className="gs-mobile-topbar" style={{ padding: "20px 18px 12px", position: "sticky", top: 0, background: "#07060C", zIndex: 5 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <BrandMark size={34} />
-            <Wordmark size={20} />
-          </div>
-          <button onClick={() => handleLogout()} aria-label="Log out" style={{ background: "#120F1E", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><LogOut size={15} color="#FF8B8B" /></button>
-        </div>
-        <div style={{ fontSize: 12.5, color: "#A39CC4", marginTop: 6, marginBottom: 8 }}>{roleMeta.tagline}</div>
-        <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
-          {roleMeta.steps.map(([t, sub], i) => (
-            <div key={t} style={{ flex: 1, background: "#120F1E", borderRadius: 10, padding: "6px 8px", border: "1px solid rgba(196,181,253,0.06)" }}>
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: "#E9E3FF" }}>{i + 1}. {t}</div>
-              <div style={{ fontSize: 9.5, color: "#857DA8" }}>{sub}</div>
-            </div>
-          ))}
-        </div>
-        <TimeDayPicker {...pickerProps} />
-      </div>{/* end gs-mobile-topbar */}
+      </header>
 
+      <main className="gx-layout">
+        <section className="gx-stage" aria-label="Campus right now">
+          <GhostCanvas free={freeNow} booked={!!booking} />
+          <div className="gx-copy">
+            <p className="gx-kicker">{roleMeta.tagline}</p>
+            {role === "faculty"
+              ? <h1>Your classes,<br /><em>and the rooms between.</em></h1>
+              : <h1>Find a free room<br /><em>before the bell.</em></h1>}
+            <p className="gx-lede">Empty classrooms, labs and pods straight from the timetable, ranked by how far you have to walk. Book one in a tap; it frees itself when your time is up.</p>
+          </div>
+          <dl className="gx-readout" aria-live="polite">
+            <div><dt>Free now</dt><dd className="mint">{freeNow} of {roomsWithStatus.length}</dd></div>
+            <div><dt>Best pick</dt><dd>{pick}</dd></div>
+            <div><dt>Your room</dt><dd className={booking ? "lav" : ""}>{booking ? fmt(booking.secondsLeft) : "None"}</dd></div>
+            <div><dt>{clock.live ? "Live clock" : "Set to"}</dt><dd>{day} {time}</dd></div>
+          </dl>
+        </section>
+
+        <section className="gx-panel" aria-label={currentLabel}>
+          <div className="gx-panel-head">
+            <h2>{currentLabel}</h2>
+            <TimeDayPicker {...pickerProps} />
+          </div>
+          <div className="gx-scroll" key={view}>
       {bookAsk && (
         <div role="dialog" aria-modal="true" aria-label="What is this booking for?" onClick={() => setBookAsk(null)} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(7,6,12,0.72)", display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 16 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "#120F1E", border: "1px solid rgba(196,181,253,0.14)", borderRadius: 20, padding: 18, display: "flex", flexDirection: "column", gap: 10, marginBottom: "env(safe-area-inset-bottom)" }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.14)", borderRadius: 20, padding: 18, display: "flex", flexDirection: "column", gap: 10, marginBottom: "env(safe-area-inset-bottom)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
               <div>
                 <div style={{ fontSize: 11, color: "#A39CC4", fontFamily: "'JetBrains Mono', monospace", letterSpacing: 0.5 }}>BOOK AN EMPTY ROOM</div>
@@ -1270,7 +1255,7 @@ export default function GhostSlot() {
             </div>
             {(BOOKING_PURPOSES[role] || BOOKING_PURPOSES.student).map((p) => (
               <button key={p.id} onClick={() => { const a = bookAsk; setBookAsk(null); handleBook(a.room, a.status, a.wanted, p.label); }}
-                style={{ textAlign: "left", background: "#0C0A16", border: "1px solid rgba(196,181,253,0.12)", borderRadius: 14, padding: "12px 14px", cursor: "pointer", color: "#F4F1FF", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                style={{ textAlign: "left", background: "rgba(0,0,0,0.32)", border: "1px solid rgba(196,181,253,0.12)", borderRadius: 14, padding: "12px 14px", cursor: "pointer", color: "#F4F1FF", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                 <span><span style={{ display: "block", fontWeight: 700, fontSize: 14 }}>{p.label}</span><span style={{ fontSize: 12, color: "#A39CC4" }}>{p.hint}</span></span>
                 <ChevronRight size={16} color="#C4B5FD" />
               </button>
@@ -1312,7 +1297,7 @@ export default function GhostSlot() {
 
           <WhereAmI places={places} location={you} onSet={setYou} onClear={() => setYou(null)} />
 
-          <div style={{ background: "#120F1E", border: "1px solid rgba(167,139,250,0.3)", borderRadius: 16, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(167,139,250,0.3)", borderRadius: 16, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 700, color: "#D2C8F5" }}>
                 <Wand2 size={13} /> AI-assisted room search
@@ -1332,7 +1317,7 @@ export default function GhostSlot() {
                 onKeyDown={(e) => { if (e.key === "Enter") runQuery(query); }}
                 placeholder="e.g. quiet place near CSE for 90 minutes with charging"
                 disabled={aiStatus === "loading"}
-                style={{ width: "100%", background: "#07060C", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 12, padding: "11px 46px 11px 12px", color: "#F4F1FF", fontSize: 13, outline: "none", opacity: aiStatus === "loading" ? 0.6 : 1 }}
+                style={{ width: "100%", background: "rgba(0,0,0,0.32)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 12, padding: "11px 46px 11px 12px", color: "#F4F1FF", fontSize: 13, outline: "none", opacity: aiStatus === "loading" ? 0.6 : 1 }}
               />
               <button onClick={() => runQuery(query)} disabled={aiStatus === "loading"} style={{ position: "absolute", right: 6, top: 6, background: "#C4B5FD", border: "none", borderRadius: 8, width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center", cursor: aiStatus === "loading" ? "default" : "pointer" }}>
                 {aiStatus === "loading" ? <RefreshCw size={14} color="#07060C" className="gs-spin" /> : <ArrowRight size={14} color="#07060C" />}
@@ -1428,13 +1413,13 @@ export default function GhostSlot() {
               </button>
             </div>
           ) : (
-            <div style={{ background: "#120F1E", border: "1px solid rgba(255,107,107,0.3)", borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(255,107,107,0.3)", borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
               <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
                 <AlertTriangle size={16} color="#FF8B8B" style={{ flexShrink: 0, marginTop: 1 }} />
                 <div style={{ fontSize: 12.5, color: "#CFC7EC" }}>No room matches everything you asked for right now. Closest options:</div>
               </div>
               {closestOptions.map(({ room, status, score }) => (
-                <div key={room.id} style={{ background: "#1A1630", borderRadius: 12, padding: 10, fontSize: 12, color: "#CFC7EC" }}>
+                <div key={room.id} style={{ background: "rgba(255,255,255,0.06)", borderRadius: 12, padding: 10, fontSize: 12, color: "#CFC7EC" }}>
                   <b>{room.name}</b> — {score}% match, {status.free ? `free for ${fmtMin(status.freeFor)}` : status.closed ? `closed until ${status.busyUntil}` : `busy until ${status.busyUntil}`}, {room.walk}
                 </div>
               ))}
@@ -1462,7 +1447,7 @@ export default function GhostSlot() {
               <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}>OTHER GOOD OPTIONS</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {alternatives.map(({ room, status, score }) => (
-                  <div key={room.id} style={{ background: "#120F1E", borderRadius: 12, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div key={room.id} style={{ background: "rgba(255,255,255,0.035)", borderRadius: 12, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 600 }}>{room.name}</div>
                       <div style={{ fontSize: 11, color: "#857DA8" }}>{status.free ? `free ${fmtMin(status.freeFor)}` : status.closed ? `closed till ${status.busyUntil}` : `busy till ${status.busyUntil}`} · {room.walk}</div>
@@ -1524,7 +1509,7 @@ export default function GhostSlot() {
               <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace" }}>{day.toUpperCase()}'S CLASSES</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {mySlots.filter((s) => s.day === day).sort((a, b) => toMin(a.start) - toMin(b.start)).map((s) => (
-                  <div key={s.id} style={{ background: "#120F1E", borderRadius: 12, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div key={s.id} style={{ background: "rgba(255,255,255,0.035)", borderRadius: 12, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div><div style={{ fontSize: 13, fontWeight: 600 }}>{s.subject}</div><div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace" }}>{s.start}–{s.end}</div></div>
                     <button onClick={() => removeMySlot(s.id)} style={{ background: "none", border: "none", cursor: "pointer" }}><Trash2 size={14} color="#857DA8" /></button>
                   </div>
@@ -1555,7 +1540,7 @@ export default function GhostSlot() {
                   <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace", marginTop: 6, marginBottom: 4 }}>{r.name.toUpperCase()} · {day.toUpperCase()}</div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {(roomSlots[r.id] || []).filter((s) => s.day === day).sort((a, b) => toMin(a.start) - toMin(b.start)).map((s) => (
-                      <div key={s.id} style={{ background: "#120F1E", borderRadius: 12, padding: "9px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div key={s.id} style={{ background: "rgba(255,255,255,0.035)", borderRadius: 12, padding: "9px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <div><div style={{ fontSize: 12.5, fontWeight: 600 }}>{s.subject}</div><div style={{ fontSize: 11, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace" }}>{s.start}–{s.end}</div></div>
                         <button onClick={() => removeRoomSlot(r.id, s.id)} style={{ background: "none", border: "none", cursor: "pointer" }}><Trash2 size={13} color="#857DA8" /></button>
                       </div>
@@ -1583,14 +1568,14 @@ export default function GhostSlot() {
               <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace" }}>{currentUser.roll} · {ROLE_META[currentUser.role]?.label || "Student"}{currentUser.department ? ` · ${currentUser.department}` : ""}</div>
               <div style={{ fontSize: 11.5, color: "#A39CC4", marginTop: 3 }}>{ROLE_META[currentUser.role]?.can}</div>
             </div>
-            <button onClick={() => handleLogout()} style={{ background: "#120F1E", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", display: "flex", alignItems: "center", gap: 5, color: "#FF8B8B", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+            <button onClick={() => handleLogout()} style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", display: "flex", alignItems: "center", gap: 5, color: "#FF8B8B", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
               <LogOut size={13} /> logout
             </button>
           </div>
           {role === "faculty" && (
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               {[[currentUser.department || "—", "department"], [mySlots.length, "classes a week on your timetable"], [extraBooked, "extra classes booked this session"]].map(([v, l]) => (
-                <div key={l} style={{ flex: "1 1 120px", background: "#120F1E", borderRadius: 14, padding: 12, border: "1px solid rgba(196,181,253,0.07)" }}>
+                <div key={l} style={{ flex: "1 1 120px", background: "rgba(255,255,255,0.035)", borderRadius: 14, padding: 12, border: "1px solid rgba(196,181,253,0.07)" }}>
                   <div style={{ fontSize: 20, fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif" }}>{v}</div>
                   <div style={{ fontSize: 11, color: "#A39CC4" }}>{l}</div>
                 </div>
@@ -1599,11 +1584,11 @@ export default function GhostSlot() {
           )}
           {isStudent && (
             <div style={{ display: "flex", gap: 10 }}>
-              <div style={{ flex: 1, background: "#120F1E", borderRadius: 14, padding: 12, border: "1px solid rgba(196,181,253,0.07)" }}>
+              <div style={{ flex: 1, background: "rgba(255,255,255,0.035)", borderRadius: 14, padding: 12, border: "1px solid rgba(196,181,253,0.07)" }}>
                 <div style={{ fontSize: 20, fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif" }}>{mySlots.length}</div>
                 <div style={{ fontSize: 11, color: "#A39CC4" }}>classes a week on your timetable</div>
               </div>
-              <div style={{ flex: 1, background: "#120F1E", borderRadius: 14, padding: 12, border: "1px solid rgba(196,181,253,0.07)" }}>
+              <div style={{ flex: 1, background: "rgba(255,255,255,0.035)", borderRadius: 14, padding: 12, border: "1px solid rgba(196,181,253,0.07)" }}>
                 <div style={{ fontSize: 20, fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif" }}>{myFreeWindows.length}</div>
                 <div style={{ fontSize: 11, color: "#A39CC4" }}>free windows on {day}</div>
               </div>
@@ -1631,15 +1616,15 @@ export default function GhostSlot() {
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {!currentUser.isDemo && <button onClick={() => handleLogout(true)} style={{ background: "#1A1630", border: "1px solid #322A50", color: "#F4F1FF", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}><LogOut size={13} /> Sign out everywhere</button>}
-              <button onClick={() => setShowPrivacy(true)} style={{ background: "#1A1630", border: "1px solid #322A50", color: "#F4F1FF", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}><Info size={13} /> Privacy notice</button>
+              {!currentUser.isDemo && <button onClick={() => handleLogout(true)} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid #322A50", color: "#F4F1FF", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}><LogOut size={13} /> Sign out everywhere</button>}
+              <button onClick={() => setShowPrivacy(true)} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid #322A50", color: "#F4F1FF", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}><Info size={13} /> Privacy notice</button>
               {!currentUser.isDemo && <button onClick={() => { setDeleteOpen((o) => !o); setDeleteErr(""); }} style={{ background: "rgba(255,107,107,0.08)", border: "1px solid rgba(255,107,107,0.25)", color: "#FF8B8B", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}><Trash2 size={13} /> Delete my account</button>}
             </div>
             {currentUser.isDemo && <div style={{ fontSize: 11.5, color: "#A39CC4" }}>This is a shared judges' demo account, so <i>Sign out everywhere</i> and <i>Delete my account</i> are switched off. Sign up to try them.</div>}
             {deleteOpen && !currentUser.isDemo && (
               <div style={{ background: "rgba(255,107,107,0.06)", border: "1px solid rgba(255,107,107,0.2)", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ fontSize: 12.5, color: "#CFC7EC" }}>This permanently deletes your account and signs you out on every device. Enter your password to confirm.</div>
-                <input type="password" autoComplete="current-password" value={deletePw} onChange={(e) => setDeletePw(e.target.value)} placeholder="password" maxLength={128} style={{ background: "#0B0914", border: "1px solid #322A50", borderRadius: 10, padding: "9px 10px", color: "#F4F1FF", fontSize: 13, outline: "none" }} />
+                <input type="password" autoComplete="current-password" value={deletePw} onChange={(e) => setDeletePw(e.target.value)} placeholder="password" maxLength={128} style={{ background: "rgba(0,0,0,0.32)", border: "1px solid #322A50", borderRadius: 10, padding: "9px 10px", color: "#F4F1FF", fontSize: 13, outline: "none" }} />
                 {deleteErr && <div role="alert" style={{ fontSize: 12, color: "#FF8B8B" }}>{deleteErr}</div>}
                 <button onClick={deleteAccount} disabled={!deletePw} style={{ background: "#FF6B6B", color: "#0A0812", border: "none", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 700, cursor: deletePw ? "pointer" : "not-allowed", opacity: deletePw ? 1 : 0.5 }}>Delete permanently</button>
               </div>
@@ -1652,31 +1637,19 @@ export default function GhostSlot() {
       </Suspense>
       </ErrorBoundary>
 
+          </div>{/* end gx-scroll */}
+        </section>
+      </main>
+
       {toast && (
-        <div style={{ position: "fixed", bottom: 92, left: "50%", transform: "translateX(-50%)", maxWidth: 400, width: "calc(100% - 36px)", background: "#1A1630", border: "1px solid rgba(196,181,253,0.1)", borderRadius: 14, padding: "10px 14px", fontSize: 12.5, display: "flex", alignItems: "center", gap: 8, zIndex: 20, boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }}>
-          <Sparkles size={13} color="#E9E3FF" style={{ flexShrink: 0 }} />
+        <div className="gx-toast" role="status">
           <span style={{ flex: 1 }}>{toast}</span>
-          <button onClick={() => setToast(null)} style={{ background: "none", border: "none", cursor: "pointer" }}><X size={13} color="#857DA8" /></button>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss"><X size={14} color="#0A0812" /></button>
         </div>
       )}
 
-      </div>{/* end gs-main */}
-
       <Suspense fallback={null}><CampusAI buildContext={buildCampusContext} onViewSpace={handleViewSpaceFromAI} /></Suspense>
       {showPrivacy && <PrivacyNotice onClose={() => setShowPrivacy(false)} />}
-
-      <nav className="gs-bottom-nav" style={{ position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 460, background: "#100D1B", borderTop: "1px solid rgba(196,181,253,0.07)", display: "flex", padding: "10px 4px 14px", zIndex: 10 }}>
-        {navItems.map((n) => {
-          const Icon = n.icon;
-          const active = view === n.id;
-          return (
-            <button key={n.id} onClick={() => setTab(n.id)} style={{ flex: 1, background: "none", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, color: active ? "#E9E3FF" : "#857DA8" }}>
-              <Icon size={18} />
-              <span style={{ fontSize: 9.5, fontWeight: 600 }}>{n.label}</span>
-            </button>
-          );
-        })}
-      </nav>
     </div>
   );
 }

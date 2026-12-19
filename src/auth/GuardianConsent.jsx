@@ -8,9 +8,9 @@ import { api } from "../api";
 import { BrandMark, Wordmark } from "../brand/BrandMark";
 
 const C = { text: "#F4F1FF", sub: "#A39CC4", muted: "#6A6390", line: "rgba(196,181,253,0.08)", line2: "#322A50", green: "#3DDC97", red: "#FF8B8B", amber: "#F5B544", ink: "#0A0812" };
-const input = { width: "100%", background: "#0B0914", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "11px 12px", color: C.text, fontSize: 13.5, outline: "none" };
+const input = { width: "100%", background: "rgba(0,0,0,0.32)", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "11px 12px", color: C.text, fontSize: 13.5, outline: "none" };
 const primary = { background: "linear-gradient(180deg, #F1ECFF, #A78BFA)", color: C.ink, border: "none", borderRadius: 12, padding: "12px 14px", fontWeight: 700, fontSize: 14.5, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 };
-const ghost = { background: "#1A1630", color: C.text, border: `1px solid ${C.line2}`, borderRadius: 12, padding: "10px 12px", fontWeight: 600, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 };
+const ghost = { background: "rgba(255,255,255,0.06)", color: C.text, border: `1px solid ${C.line2}`, borderRadius: 12, padding: "10px 12px", fontWeight: 600, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const fmt = (ts) => new Date(ts).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 

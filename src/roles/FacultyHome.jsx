@@ -73,10 +73,10 @@ export default function FacultyHome({ user, day, time, mySlots, rooms, booking, 
         <Title icon={BookOpen} sub={`Rooms free from ${time} for the whole class, smallest that fits first so big halls stay open.`}>Book a room for an extra class</Title>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end", marginBottom: 10 }}>
           <label style={{ fontSize: 11, color: C.sub, display: "flex", flexDirection: "column", gap: 4, flex: "1 1 120px" }}>Students
-            <input type="number" min="1" max="300" inputMode="numeric" value={size} onChange={(e) => setSize(e.target.value)} style={{ background: "#0B0914", border: "1px solid #322A50", borderRadius: 10, padding: "8px 10px", color: C.text, fontSize: 13 }} />
+            <input type="number" min="1" max="300" inputMode="numeric" value={size} onChange={(e) => setSize(e.target.value)} style={{ background: "rgba(0,0,0,0.32)", border: "1px solid #322A50", borderRadius: 10, padding: "8px 10px", color: C.text, fontSize: 13 }} />
           </label>
           <label style={{ fontSize: 11, color: C.sub, display: "flex", flexDirection: "column", gap: 4, flex: "2 1 160px" }}>Class / topic (optional)
-            <input value={subject} maxLength={40} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. DBMS make-up class" style={{ background: "#0B0914", border: "1px solid #322A50", borderRadius: 10, padding: "8px 10px", color: C.text, fontSize: 13 }} />
+            <input value={subject} maxLength={40} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. DBMS make-up class" style={{ background: "rgba(0,0,0,0.32)", border: "1px solid #322A50", borderRadius: 10, padding: "8px 10px", color: C.text, fontSize: 13 }} />
           </label>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>

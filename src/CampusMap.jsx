@@ -210,7 +210,7 @@ function SpaceDetail({ item, booking, onShowInFind, onBook, you, geo }) {
         {gmaps && <a href={gmaps} target="_blank" rel="noopener noreferrer" style={{ background: "rgba(139,92,246,0.16)", border: "1px solid rgba(139,92,246,0.45)", color: "#E9E3FF", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 700, textDecoration: "none", display: "flex", alignItems: "center", gap: 5 }}>
           <Navigation size={13} /> Walking directions
         </a>}
-        {onShowInFind && <button onClick={() => onShowInFind(room)} style={{ background: "#1A1630", border: "1px solid #322A50", color: "#F4F1FF", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+        {onShowInFind && <button onClick={() => onShowInFind(room)} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid #322A50", color: "#F4F1FF", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
           <Search size={13} /> Other free rooms in this block
         </button>}
       </div>
