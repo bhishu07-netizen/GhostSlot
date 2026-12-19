@@ -402,8 +402,10 @@ export default function AuthScreen({ onAuthed, embedded = false }) {
       `}</style>
       <div style={{ maxWidth: 440, margin: "0 auto", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: embedded ? 0 : "100vh", padding: embedded ? "22px 22px 28px" : "28px 22px" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24 }}>
-          <BrandMark size={64} glow />
-          <h1 style={{ margin: "12px 0 0", fontSize: "inherit", fontWeight: "inherit" }}><Wordmark size={28} /></h1>
+          {!embedded && <BrandMark size={64} glow />}
+          {embedded
+            ? <h2 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 24, letterSpacing: "-0.02em" }}>Sign in to GhostSlot</h2>
+            : <h1 style={{ margin: "12px 0 0", fontSize: "inherit", fontWeight: "inherit" }}><Wordmark size={28} /></h1>}
           <p style={{ fontSize: 14, color: C.text, margin: "8px 0 0", textAlign: "center", fontWeight: 600 }}>Find a free room on campus in seconds.</p>
           <div style={{ fontSize: 12.5, color: C.sub, marginTop: 4, textAlign: "center" }}>For CU students and faculty. Random uncles still need not apply.</div>
           {config?.demo && (
