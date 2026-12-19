@@ -91,14 +91,14 @@ input::placeholder, textarea::placeholder { color: #6f679a; }
   .gx-pill button { padding: 7px 11px; font-size: 12.5px; }
   .gx-user b { display: none; }
   .gx-layout { height: auto; grid-template-columns: 1fr; padding-top: 120px; }
-  .gx-stage { min-height: 340px; }
-  .gx-ghost { inset: -4% 0 34% 0; height: 70%; }
+  .gx-stage { min-height: 0; padding-top: 236px; }
+  .gx-ghost, .gx-ghost-fallback { inset: 0 0 auto 0; top: -8px; height: 250px; }
+  .gx-ghost-fallback img { width: 150px; height: 150px; }
   .gx-readout { grid-template-columns: repeat(2, 1fr); }
   .gx-readout > div:nth-child(3) { border-left: 0; padding-left: 0; }
   /* no backdrop-filter here: it would trap fixed sheets (filters, booking) inside a tall panel */
   .gx-panel { min-height: 72vh; backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(16, 12, 28, 0.92); }
   .gx-scroll { overflow: visible; }
-  .gx-auth .gx-stage { min-height: 300px; }
 }
 @media (min-width: 1500px) {
   .gs-room-grid { grid-template-columns: 1fr 1fr !important; }
