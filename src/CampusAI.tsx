@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Sparkles, X, Send, Mic, MicOff, Loader2, MapPin } from "lucide-react";
+import { Sparkles, X, Send, Mic, MicOff, Loader2, MapPin, Search, Compass } from "lucide-react";
 
 // Point this at your backend. In dev with a proxy (Vite/CRA) "/api/ai/chat"
 // is fine as-is; in prod set VITE_CAMPUSAI_API_URL to the deployed backend.
@@ -11,9 +11,9 @@ const FALLBACK_MESSAGE =
   "CampusAI is temporarily unavailable. You can still use Search and Filters to find a space.";
 
 const SUGGESTED_PROMPTS = [
-  { icon: "🔎", text: "Find a study space" },
-  { icon: "🧭", text: "Where is the library?" },
-  { icon: "📍", text: "Find an available room" },
+  { icon: Search, text: "Find a study space" },
+  { icon: Compass, text: "Where is the library?" },
+  { icon: MapPin, text: "Find an available room" },
 ];
 
 // Browser speech-to-text needs a language hint; Gemini itself detects and
@@ -134,126 +134,31 @@ export default function CampusAI({ buildContext, onViewSpace }) {
   return (
     <>
       {!open && (
-        <button
-          onClick={() => setOpen(true)}
-          aria-label="Ask CampusAI"
-          style={{
-            position: "fixed",
-            right: 16,
-            bottom: 96,
-            zIndex: 30,
-            background: "linear-gradient(180deg, #F1ECFF, #A78BFA)",
-            color: "#0A0812",
-            border: "none",
-            borderRadius: 999,
-            padding: "11px 16px",
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            fontWeight: 700,
-            fontSize: 13,
-            fontFamily: "'Space Grotesk', sans-serif",
-            boxShadow: "0 0 0 1px rgba(255,255,255,.35) inset, 0 10px 30px rgba(139,92,246,0.45)",
-            cursor: "pointer",
-            maxWidth: "calc(100vw - 32px)",
-          }}
-        >
-          🤖 Ask CampusAI
+        <button type="button" onClick={() => setOpen(true)} aria-label="Ask CampusAI" className="ai-trigger">
+          <span className="ai-ic" aria-hidden="true"><Sparkles size={14} /></span>
+          Ask CampusAI
         </button>
       )}
 
       {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="CampusAI chat"
-          onClick={() => setOpen(false)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 40,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "flex-end",
-            background: "rgba(6,6,14,0.55)",
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: 460,
-              height: "min(78vh, 640px)",
-              background: "#100D1B",
-              borderRadius: "20px 20px 0 0",
-              display: "flex",
-              flexDirection: "column",
-              border: "1px solid rgba(196,181,253,0.08)",
-              borderBottom: "none",
-              overflow: "hidden",
-              fontFamily: "'Inter', sans-serif",
-              color: "#F4F1FF",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "14px 16px",
-                borderBottom: "1px solid rgba(196,181,253,0.07)",
-                flexShrink: 0,
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ width: 30, height: 30, borderRadius: 9, background: "#C4B5FD", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Sparkles size={16} color="#07060C" />
-                </div>
-                <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15 }}>CampusAI</div>
+        <div role="dialog" aria-modal="true" aria-label="CampusAI chat" onClick={() => setOpen(false)} className="ai-wrap">
+          <div onClick={(e) => e.stopPropagation()} className="ai-panel">
+            <div className="ai-head">
+              <div className="ai-title">
+                <span className="ai-ic" aria-hidden="true"><Sparkles size={14} /></span>
+                <div><b>CampusAI</b><small>English · हिन्दी · ਪੰਜਾਬੀ</small></div>
               </div>
-              <button onClick={() => setOpen(false)} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer" }}>
-                <X size={18} color="#A39CC4" />
-              </button>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="sheet-close"><X size={16} /></button>
             </div>
 
-            <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
+            <div ref={scrollRef} className="ai-msgs" aria-live="polite">
               {messages.map((m, i) => (
-                <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: m.role === "user" ? "flex-end" : "flex-start", gap: 6 }}>
-                  <div
-                    style={{
-                      maxWidth: "85%",
-                      background: m.role === "user" ? "#C4B5FD" : m.isFallback ? "rgba(255,107,107,0.12)" : "#120F1E",
-                      color: m.role === "user" ? "#0A0812" : m.isFallback ? "#FF8B8B" : "#F4F1FF",
-                      border: m.role === "user" ? "none" : "1px solid rgba(196,181,253,0.07)",
-                      borderRadius: 14,
-                      padding: "9px 12px",
-                      fontSize: 13,
-                      lineHeight: 1.45,
-                      whiteSpace: "pre-wrap",
-                    }}
-                  >
-                    {m.text}
-                  </div>
+                <div key={i} className={`ai-msg ${m.role}${m.isFallback ? " fallback" : ""}`}>
+                  <div className="ai-bubble">{m.text}</div>
                   {m.actions?.length > 0 && (
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <div className="ai-actions">
                       {m.actions.map((a, j) => (
-                        <button
-                          key={j}
-                          onClick={() => handleAction(a)}
-                          style={{
-                            background: "rgba(167,139,250,0.12)",
-                            color: "#E9E3FF",
-                            border: "1px solid rgba(167,139,250,0.3)",
-                            borderRadius: 999,
-                            padding: "6px 11px",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 4,
-                          }}
-                        >
+                        <button key={j} type="button" onClick={() => handleAction(a)} className="btn btn-ghost btn-xs">
                           <MapPin size={11} /> {a.label || "View space"}
                         </button>
                       ))}
@@ -262,38 +167,26 @@ export default function CampusAI({ buildContext, onViewSpace }) {
                 </div>
               ))}
               {loading && (
-                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#A39CC4", fontSize: 12.5 }}>
-                  <Loader2 size={13} className="campusai-spin" /> CampusAI is thinking…
-                </div>
+                <div className="ai-thinking"><Loader2 size={13} className="gs-spin" /> CampusAI is thinking…</div>
               )}
             </div>
 
             {messages.length <= 1 && (
-              <div style={{ padding: "0 16px 10px", display: "flex", gap: 6, flexWrap: "wrap", flexShrink: 0 }}>
-                {SUGGESTED_PROMPTS.map((p, i) => (
-                  <button
-                    key={i}
-                    onClick={() => send(p.text)}
-                    style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 999, padding: "7px 11px", fontSize: 11.5, color: "#CFC7EC", cursor: "pointer" }}
-                  >
-                    {p.icon} {p.text}
-                  </button>
-                ))}
+              <div className="ai-suggest">
+                {SUGGESTED_PROMPTS.map((p, i) => {
+                  const Icon = p.icon;
+                  return (
+                    <button key={i} type="button" onClick={() => send(p.text)} className="chip"><Icon size={13} /> {p.text}</button>
+                  );
+                })}
               </div>
             )}
 
-            <div style={{ display: "flex", gap: 8, padding: "10px 14px 14px", borderTop: "1px solid rgba(196,181,253,0.07)", flexShrink: 0, alignItems: "center" }}>
+            <div className="ai-input">
               {speechSupported && (
-                <select
-                  value={speechLang}
-                  onChange={(e) => setSpeechLang(e.target.value)}
-                  aria-label="Speech language"
-                  style={{ background: "rgba(255,255,255,0.035)", color: "#A39CC4", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, fontSize: 11, padding: "6px 4px" }}
-                >
+                <select value={speechLang} onChange={(e) => setSpeechLang(e.target.value)} aria-label="Speech language" className="ai-lang">
                   {SPEECH_LANGS.map((l) => (
-                    <option key={l.code} value={l.code} style={{ background: "rgba(255,255,255,0.035)" }}>
-                      {l.label}
-                    </option>
+                    <option key={l.code} value={l.code}>{l.label}</option>
                   ))}
                 </select>
               )}
@@ -304,57 +197,21 @@ export default function CampusAI({ buildContext, onViewSpace }) {
                   if (e.key === "Enter") send();
                 }}
                 placeholder="Ask CampusAI anything…"
-                style={{ flex: 1, background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 12, padding: "10px 12px", color: "#F4F1FF", fontSize: 13, outline: "none" }}
+                aria-label="Message CampusAI"
+                className="input"
               />
               {speechSupported && (
-                <button
-                  onClick={toggleListening}
-                  aria-label={listening ? "Stop listening" : "Speak"}
-                  style={{
-                    background: listening ? "#FF6B6B" : "#120F1E",
-                    border: "1px solid rgba(196,181,253,0.08)",
-                    borderRadius: 12,
-                    width: 38,
-                    height: 38,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    flexShrink: 0,
-                  }}
-                >
-                  {listening ? <MicOff size={16} color="#FFFFFF" /> : <Mic size={16} color="#A39CC4" />}
+                <button type="button" onClick={toggleListening} aria-label={listening ? "Stop listening" : "Speak"} className={`btn btn-ghost btn-icon ai-mic${listening ? " on" : ""}`}>
+                  {listening ? <MicOff size={16} /> : <Mic size={16} />}
                 </button>
               )}
-              <button
-                onClick={() => send()}
-                disabled={loading || !input.trim()}
-                aria-label="Send"
-                style={{
-                  background: "#E9E3FF",
-                  border: "none",
-                  borderRadius: 12,
-                  width: 38,
-                  height: 38,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: loading || !input.trim() ? "not-allowed" : "pointer",
-                  opacity: loading || !input.trim() ? 0.5 : 1,
-                  flexShrink: 0,
-                }}
-              >
-                <Send size={16} color="#07060C" />
+              <button type="button" onClick={() => send()} disabled={loading || !input.trim()} aria-label="Send" className="btn btn-amber btn-icon">
+                <Send size={16} />
               </button>
             </div>
           </div>
         </div>
       )}
-
-      <style>{`
-        @keyframes campusai-spin { to { transform: rotate(360deg); } }
-        .campusai-spin { animation: campusai-spin 1s linear infinite; }
-      `}</style>
     </>
   );
 }

@@ -1,22 +1,21 @@
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import Papa from "papaparse";
 import {
-  MapPin, Clock, Users, Plug, Volume1,
-  VolumeX, Search, ChevronRight, Sparkles, Snowflake, X,
-  CheckCircle2, CalendarClock, Plus, Trash2,
-  LogOut, Upload, Download, FileWarning,
-  Info, Wand2, AlertTriangle, Building2, Sparkle, ArrowRight, RefreshCw, Wifi,
+  MapPin, Users, Plug, Volume1, VolumeX, Search, Snowflake, X, CalendarClock, Plus, Trash2,
+  LogOut, Upload, Download, FileWarning, Info, AlertTriangle, ArrowRight, RefreshCw, Wifi,
   ShieldCheck, MonitorSmartphone, Map as MapIcon, BookOpen, UserRound, Navigation, WifiOff,
+  ChevronDown, SlidersHorizontal, Sparkles, CircleDot, Footprints, Maximize2, School, Monitor, Presentation, Armchair,
 } from "lucide-react";
 import AuthScreen from "./auth/AuthScreen";
 import PrivacyNotice from "./auth/PrivacyNotice";
 import { ROLE_META } from "./auth/roles";
-import { BrandMark, Wordmark } from "./brand/BrandMark";
+import { GhostMark } from "./brand/BrandMark";
 import { api } from "./api";
 import { ROOM_POSITIONS } from "./campus";
 import WhereAmI from "./WhereAmI";
 import ErrorBoundary from "./ErrorBoundary";
-import GhostCanvas from "./brand/GhostCanvas";
+import CampusScene from "./campus3d/CampusScene";
+import Sheet from "./ui/Sheet";
 import { placeList, findPlace, walkMinutes, walkLabel, loadLocation, saveLocation } from "./location";
 import { loadState, saveState, clearState, cleanSlots, cleanRoomSlots } from "./persist";
 
@@ -25,7 +24,7 @@ const CampusAI = lazy(() => import("./CampusAI"));
 const CampusMap = lazy(() => import("./CampusMap"));
 const FacultyHome = lazy(() => import("./roles/FacultyHome"));
 function ScreenLoading() {
-  return <div role="status" style={{ margin: "0 18px", padding: 18, borderRadius: 16, background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.14)", color: "#A39CC4", fontSize: 13 }}>Loading…</div>;
+  return <div role="status" className="note"><RefreshCw size={14} className="gs-spin" /> Loading…</div>;
 }
 
 // =========================================================================
@@ -131,10 +130,10 @@ const ROLE_TABS = {
 };
 
 const vibeMeta = {
-  silent: { icon: VolumeX, label: "silent zone", color: "#D2C8F5" },
-  quiet: { icon: VolumeX, label: "quiet-ish", color: "#C4B5FD" },
-  medium: { icon: Volume1, label: "background hum", color: "#E9E3FF" },
-  loud: { icon: Volume1, label: "chaos energy", color: "#FF6B6B" },
+  silent: { icon: VolumeX, label: "silent zone" },
+  quiet: { icon: VolumeX, label: "quiet-ish" },
+  medium: { icon: Volume1, label: "background hum" },
+  loud: { icon: Volume1, label: "chaos energy" },
 };
 
 const LOCATIONS = ["Anywhere", "CSE Block", "A1 Block", "A2 Block", "Central Library", "D Block"];
@@ -352,100 +351,87 @@ function getRecommendationExplanation(room, status, prefs) {
 }
 
 // =========================================================================
-// SMALL UI ATOMS
+// SMALL UI ATOMS (styles live in shell.css)
 // =========================================================================
-function Pill({ children, tone = "default" }) {
-  const tones = {
-    default: { bg: "rgba(196,181,253,0.06)", color: "#D2C8F5", border: "rgba(196,181,253,0.12)" },
-    lime: { bg: "rgba(61,220,151,0.12)", color: "#3DDC97", border: "rgba(61,220,151,0.3)" },
-    coral: { bg: "rgba(255,107,107,0.12)", color: "#FF8B8B", border: "rgba(255,107,107,0.3)" },
-    amber: { bg: "rgba(245,181,68,0.12)", color: "#F5B544", border: "rgba(245,181,68,0.3)" },
-  };
-  const t = tones[tone];
-  return (
-    <span style={{ fontSize: 11, fontFamily: "'JetBrains Mono', monospace", padding: "3px 8px", borderRadius: 999, background: t.bg, color: t.color, border: `1px solid ${t.border}`, whiteSpace: "nowrap" }}>
-      {children}
-    </span>
-  );
-}
 
 // room status label used consistently across the app
 function statusMeta(room, status, prefs, booking) {
-  if (booking && booking.roomId === room.id) return { tone: "default", label: `booked by you · ${fmtMin(Math.ceil(booking.secondsLeft / 60))} left` };
-  if (status.closed) return { tone: "coral", label: `closed · opens ${status.busyUntil}` };
-  if (!status.free) return { tone: "coral", label: `class on · free at ${status.busyUntil}` };
+  if (booking && booking.roomId === room.id) return { tone: "mine", label: `yours · ${fmtMin(Math.ceil(booking.secondsLeft / 60))} left` };
+  if (status.closed) return { tone: "closed", label: `closed · opens ${status.busyUntil}` };
+  if (!status.free) return { tone: "busy", label: `class on · free at ${status.busyUntil}` };
   const requestedDuration = prefs?.duration || 30;
-  if (status.freeFor < requestedDuration) return { tone: "amber", label: `only ${fmtMin(status.freeFor)} available` };
-  return { tone: "lime", label: `free for ${fmtMin(status.freeFor)}` };
+  if (status.freeFor < requestedDuration) return { tone: "short", label: `only ${fmtMin(status.freeFor)} free` };
+  return { tone: "free", label: `free for ${fmtMin(status.freeFor)}` };
+}
+function Status({ meta }) {
+  return <span className={`status ${meta.tone}`}><i className={`dot ${meta.tone}`} aria-hidden="true" />{meta.label}</span>;
+}
+// How long a booking from the Book button lasts (same rule as handleBook).
+function bookMinutes(prefs, status, wanted) {
+  return Math.max(15, Math.min(wanted || prefs.duration || 30, status.freeFor || 0));
 }
 
-function RoomCard({ room, status, prefs, booking, onBook, hasActiveBooking, highlight, scoreBadge }) {
+// One room as a quiet list row; tap to open its details and book it.
+function RoomRow({ room, status, prefs, booking, onBook, hasActiveBooking, score, onShowMap }) {
+  const [open, setOpen] = useState(false);
   const vm = vibeMeta[room.vibe];
   const VibeIcon = vm.icon;
   const meta = statusMeta(room, status, prefs, booking);
   const isMine = booking && booking.roomId === room.id;
   const canBook = room.bookable !== false && status.free && !hasActiveBooking;
   return (
-    <div style={{ background: "rgba(255,255,255,0.035)", border: highlight ? "1px solid rgba(167,139,250,0.4)" : "1px solid rgba(196,181,253,0.07)", borderRadius: 18, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 17, fontWeight: 700, color: "#F4F1FF" }}>{room.name}</div>
-          <div style={{ fontSize: 12.5, color: "#A39CC4", marginTop: 2, display: "flex", alignItems: "center", gap: 4 }}>
-            <MapPin size={12} /> {room.floor} · {room.walk}
+    <div className={`row${open ? " open" : ""}`}>
+      <button type="button" className="row-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="row-title">{room.name}</span>
+        <span className="row-sub"><Status meta={meta} /><span className="faint" aria-hidden="true">/</span>{room.walk}</span>
+        <span className="row-side">
+          {typeof score === "number" && <span className="score"><b>{score}</b>%</span>}
+          <ChevronDown size={16} aria-hidden="true" />
+        </span>
+      </button>
+      {open && (
+        <div className="row-detail">
+          {room.description && <p>{room.description}</p>}
+          <div className="facts">
+            <span><MapPin size={12} />{room.block} · {room.floor}</span>
+            <span><Users size={12} />{room.capacity} seats</span>
+            <span><VibeIcon size={12} />{vm.label}</span>
+            {room.tags.includes("plug") && <span><Plug size={12} />plugs</span>}
+            {room.tags.includes("wifi+") && <span><Wifi size={12} />wi-fi+</span>}
+            {room.tags.includes("ac") && <span><Snowflake size={12} />ac</span>}
           </div>
-          {room.description && <div style={{ fontSize: 11.5, color: "#6A6390", marginTop: 4, lineHeight: 1.45 }}>{room.description}</div>}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {room.bookable === false ? (
+              <span className="badge">{status.closed ? `Closed · opens ${status.busyUntil}` : "Walk in · no booking needed"}</span>
+            ) : isMine ? (
+              <span className="badge"><i className="dot mine" />Reserved by you</span>
+            ) : (
+              <button type="button" className={`btn btn-sm ${canBook ? "btn-amber" : "btn-ghost"}`} onClick={() => canBook && onBook(room, status)} disabled={!canBook}>
+                {status.closed ? "Closed right now" : !status.free ? "Class going on" : hasActiveBooking ? "End your booking first" : <>Book {bookMinutes(prefs, status)} min <ArrowRight size={14} className="arrow" /></>}
+              </button>
+            )}
+            {onShowMap && <button type="button" className="btn btn-sm btn-ghost" onClick={() => onShowMap(room)}><Navigation size={13} /> On the map</button>}
+          </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end" }}>
-          {typeof scoreBadge === "number" && <Pill tone="lime">{scoreBadge}% match</Pill>}
-          <Pill tone={meta.tone}><Clock size={10} style={{ marginRight: 4, verticalAlign: -1 }} />{meta.label}</Pill>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <Pill><Users size={10} style={{ marginRight: 4, verticalAlign: -1 }} />{room.capacity} seats</Pill>
-        <Pill><VibeIcon size={10} style={{ marginRight: 4, verticalAlign: -1 }} />{vm.label}</Pill>
-        {room.tags.includes("plug") && <Pill><Plug size={10} style={{ marginRight: 4, verticalAlign: -1 }} />plugs</Pill>}
-        {room.tags.includes("wifi+") && <Pill><Wifi size={10} style={{ marginRight: 4, verticalAlign: -1 }} />wifi+</Pill>}
-      </div>
-
-      {!room.bookable ? (
-        <div style={{ marginTop: 4, background: "rgba(196,181,253,0.03)", border: "1px solid rgba(196,181,253,0.07)", borderRadius: 12, padding: "9px 12px", fontSize: 12.5, color: "#A39CC4", textAlign: "center" }}>
-          {status.closed ? `Closed now · opens ${status.busyUntil}` : "Walk in · no booking needed"}
-        </div>
-      ) : isMine ? (
-        <div style={{ marginTop: 4, background: "rgba(167,139,250,0.12)", border: "1px solid rgba(167,139,250,0.3)", borderRadius: 12, padding: "9px 12px", fontSize: 12.5, color: "#D2C8F5", textAlign: "center", fontWeight: 700 }}>
-          🔒 Reserved by you
-        </div>
-      ) : (
-        <button onClick={() => canBook && onBook(room, status)} disabled={!canBook} style={{
-          marginTop: 4, background: canBook ? "#C4B5FD" : "rgba(196,181,253,0.06)", color: canBook ? "#07060C" : "#857DA8",
-          border: "none", borderRadius: 12, padding: "10px 14px", fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14,
-          cursor: canBook ? "pointer" : "not-allowed", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-        }}>
-          {status.closed ? "closed right now" : !status.free ? "class going on" : hasActiveBooking ? "end current booking first" : <>Lock it in <ChevronRight size={15} /></>}
-        </button>
       )}
     </div>
   );
 }
 
 function TimeDayPicker({ day, setDay, time, setTime, live, onLive, onDemo }) {
-  const ctl = { background: "transparent", color: "#F4F1FF", border: "none", fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace" };
-  const chip = (active) => ({ background: active ? "rgba(61,220,151,0.14)" : "rgba(196,181,253,0.05)", color: active ? "#3DDC97" : "#D2C8F5",
-    border: `1px solid ${active ? "rgba(61,220,151,0.35)" : "rgba(196,181,253,0.12)"}`, borderRadius: 999, padding: "2px 8px", fontSize: 10.5, cursor: "pointer", whiteSpace: "nowrap" });
   return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 14, padding: "8px 10px" }}>
-      <CalendarClock size={14} color="#A39CC4" />
-      <select aria-label="Day" value={day} onChange={(e) => setDay(e.target.value)} style={ctl}>
-        {PICKER_DAYS.map((d) => <option key={d} value={d} style={{ background: "rgba(255,255,255,0.035)" }}>{d}</option>)}
+    <div className="clock">
+      <CalendarClock size={13} aria-hidden="true" />
+      <select aria-label="Day" value={day} onChange={(e) => setDay(e.target.value)}>
+        {PICKER_DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
       </select>
-      <span style={{ color: "#2D2648" }}>|</span>
-      <input aria-label="Time" type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} style={ctl} />
+      <span className="sep" aria-hidden="true">·</span>
+      <input aria-label="Time" type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} />
       {live
-        ? <span title="Following the real time in India" style={chip(true)}>● live IST</span>
-        : <button onClick={onLive} title="Go back to the real time in India" style={chip(false)}>back to now</button>}
+        ? <span className="live" title="Following the real time in India"><i aria-hidden="true" />LIVE</span>
+        : <button type="button" onClick={onLive} title="Go back to the real time in India">Now</button>}
       {!(day === DEMO_DAY && time === DEMO_TIME && !live) && (
-        <button onClick={onDemo} title="Jump to the time the demo data is set up for" style={chip(false)}>demo time</button>
+        <button type="button" onClick={onDemo} title="Jump to the time the demo data is set up for">Demo</button>
       )}
     </div>
   );
@@ -453,26 +439,21 @@ function TimeDayPicker({ day, setDay, time, setTime, live, onLive, onDemo }) {
 
 function CsvImport({ label, hint, onFile, onTemplate, summary }) {
   return (
-    <div style={{ background: "rgba(255,255,255,0.045)", border: "1px dashed rgba(167,139,250,0.35)", borderRadius: 14, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ fontSize: 12.5, fontWeight: 700, color: "#F4F1FF" }}>{label}</div>
-        <button onClick={onTemplate} style={{ background: "none", border: "none", color: "#A39CC4", fontSize: 11, cursor: "pointer", display: "flex", alignItems: "center", gap: 3 }}>
-          <Download size={11} /> template
-        </button>
+    <div className="drop">
+      <div className="drop-head">
+        <div className="drop-title">{label}</div>
+        <button type="button" className="btn btn-quiet btn-xs" onClick={onTemplate}><Download size={12} /> Template</button>
       </div>
-      <label style={{ background: "#C4B5FD", color: "#07060C", border: "none", borderRadius: 10, padding: "9px 10px", fontWeight: 700, fontSize: 12.5, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        <Upload size={14} /> upload CSV
-        <input type="file" accept=".csv" onChange={onFile} style={{ display: "none" }} />
+      <label className="btn btn-light btn-sm upload">
+        <Upload size={14} /> Upload CSV
+        <input type="file" accept=".csv" onChange={onFile} aria-label={label} />
       </label>
-      <div style={{ fontSize: 10.5, color: "#857DA8", display: "flex", alignItems: "flex-start", gap: 4 }}>
-        <FileWarning size={11} style={{ marginTop: 1, flexShrink: 0 }} />
-        <span>{hint}</span>
-      </div>
+      <div className="small faint" style={{ display: "flex", gap: 6 }}><FileWarning size={12} style={{ flex: "none", marginTop: 3 }} /><span>{hint}</span></div>
       {summary && (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 2 }}>
-          <Pill tone="lime">Imported: {summary.added}</Pill>
-          {summary.skipped > 0 && <Pill tone="amber">Skipped: {summary.skipped}</Pill>}
-          {summary.conflicts > 0 && <Pill tone="coral">Conflicts: {summary.conflicts}</Pill>}
+        <div className="tally">
+          <span>Imported <b>{summary.added}</b></span>
+          {summary.skipped > 0 && <span>Skipped <b>{summary.skipped}</b></span>}
+          {summary.conflicts > 0 && <span className="err">Conflicts {summary.conflicts}</span>}
         </div>
       )}
     </div>
@@ -501,21 +482,19 @@ function SlotForm({ day, onAdd, roomOptions, existingSlotsFor }) {
   }
 
   return (
-    <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 14, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+    <div className="slotform">
       {roomOptions && (
-        <select value={roomId} onChange={(e) => setRoomId(e.target.value)} style={{ background: "rgba(255,255,255,0.035)", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5 }}>
+        <select className="select input-sm" aria-label="Room" value={roomId} onChange={(e) => setRoomId(e.target.value)}>
           {roomOptions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       )}
-      <div style={{ display: "flex", gap: 8 }}>
-        <input type="time" value={start} onChange={(e) => setStart(e.target.value)} style={{ flex: 1, background: "rgba(255,255,255,0.035)", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5 }} />
-        <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} style={{ flex: 1, background: "rgba(255,255,255,0.035)", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5 }} />
+      <div className="slotform-row">
+        <input className="input input-sm" aria-label="Start time" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+        <input className="input input-sm" aria-label="End time" type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
       </div>
-      <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="subject / class code" style={{ background: "rgba(255,255,255,0.035)", color: "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", fontSize: 12.5, outline: "none" }} />
-      {error && <div style={{ fontSize: 11.5, color: "#FF8B8B" }}>{error}</div>}
-      <button onClick={submit} style={{ background: "#E9E3FF", color: "#07060C", border: "none", borderRadius: 10, padding: "8px 10px", fontWeight: 700, fontSize: 12.5, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
-        <Plus size={13} /> add to {day}'s timetable
-      </button>
+      <input className="input input-sm" aria-label="Subject or class code" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject or class code" maxLength={60} />
+      {error && <div className="err-text" role="alert">{error}</div>}
+      <button type="button" className="btn btn-ghost btn-sm btn-block" onClick={submit}><Plus size={14} /> Add to {day}'s timetable</button>
     </div>
   );
 }
@@ -523,47 +502,45 @@ function SlotForm({ day, onAdd, roomOptions, existingSlotsFor }) {
 function GhostSlotInfo() {
   const [open, setOpen] = useState(false);
   return (
-    <div style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.07)", borderRadius: 14, padding: 12 }}>
-      <button onClick={() => setOpen((o) => !o)} style={{ background: "none", border: "none", color: "#A39CC4", fontSize: 12, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, width: "100%" }}>
-        <Info size={13} color="#C4B5FD" /> What's a Ghost Slot? <span style={{ marginLeft: "auto" }}>{open ? "▾" : "▸"}</span>
+    <div>
+      <button type="button" className="btn btn-quiet btn-sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Info size={14} /> What's a Ghost Slot? <ChevronDown size={14} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .3s var(--ease)" }} />
       </button>
       {open && (
-        <div style={{ fontSize: 12, color: "#CFC7EC", lineHeight: 1.5, marginTop: 8 }}>
-          A <b style={{ color: "#E9E3FF" }}>Ghost Slot</b> is a campus space that's technically assigned or timetabled — but sitting empty right now. GhostSlot discovers these hidden pockets of capacity and matches them to students who actually need space.
-        </div>
+        <p className="small muted" style={{ margin: "6px 0 0", animation: "gx-rise .4s var(--ease) both" }}>
+          A <b style={{ color: "var(--ink)" }}>Ghost Slot</b> is a campus space that's technically assigned or timetabled, but sitting empty right now. GhostSlot finds these hidden pockets of capacity and matches them to students who actually need space.
+        </p>
       )}
     </div>
   );
 }
 
-// =========================================================================
-// LOGIN SCREEN
-// =========================================================================
-
 const SORT_OPTIONS = [
-  { id: "bestMatch", label: "Best Match", emoji: "✨" },
-  { id: "freeFirst", label: "Free First", emoji: "🟢" },
-  { id: "nearest", label: "Nearest", emoji: "🚶" },
-  { id: "largest", label: "Largest", emoji: "📐" },
+  { id: "bestMatch", label: "Best match", icon: Sparkles },
+  { id: "freeFirst", label: "Free first", icon: CircleDot },
+  { id: "nearest", label: "Nearest", icon: Footprints },
+  { id: "largest", label: "Largest", icon: Maximize2 },
 ];
 const ROOM_TYPE_OPTIONS = [
-  { id: "classroom", label: "Classroom", emoji: "🏫" },
-  { id: "lab", label: "Lab", emoji: "💻" },
-  { id: "lecture_hall", label: "Lecture Hall", emoji: "🎭" },
-  { id: "pod", label: "Study Pod", emoji: "🧘" },
+  { id: "classroom", label: "Classroom", icon: School },
+  { id: "lab", label: "Lab", icon: Monitor },
+  { id: "lecture_hall", label: "Lecture hall", icon: Presentation },
+  { id: "pod", label: "Study pod", icon: Armchair },
 ];
 const WALK_OPTIONS = [
   { id: null, label: "Any" },
-  { id: 3, label: "≤3 min" },
-  { id: 5, label: "≤5 min" },
-  { id: 8, label: "≤8 min" },
+  { id: 3, label: "≤ 3 min" },
+  { id: 5, label: "≤ 5 min" },
+  { id: 8, label: "≤ 8 min" },
 ];
 const CAP_OPTIONS = [
   { id: 0, label: "Any" },
-  { id: 1, label: "Cozy (≤20)" },
+  { id: 1, label: "Cozy (≤ 20)" },
   { id: 21, label: "Medium (21–60)" },
   { id: 61, label: "Large (61+)" },
 ];
+const VIBE_OPTIONS = [{ v: null, l: "Any" }, { v: "silent", l: "Silent" }, { v: "quiet", l: "Quiet-ish" }, { v: "medium", l: "Background hum" }, { v: "loud", l: "Chaos energy" }];
+const MUST_HAVES = [["plug", "Charging", Plug], ["wifi+", "Wi-Fi+", Wifi], ["ac", "AC", Snowflake]];
 
 function FiltersPanel({ prefs, setPrefs, onClose, activeCount }) {
   function setSort(id) { setPrefs(p => ({ ...p, sortBy: id })); }
@@ -574,108 +551,89 @@ function FiltersPanel({ prefs, setPrefs, onClose, activeCount }) {
   function clearAll() { setPrefs(DEFAULT_PREFS); }
 
   return (
-    <>
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 30 }} />
-      <div style={{ position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "min(100vw, 460px)", background: "#100D1B", borderRadius: "20px 20px 0 0", zIndex: 35, maxHeight: "88vh", display: "flex", flexDirection: "column", boxShadow: "0 -8px 40px rgba(0,0,0,0.6)" }}>
-        <div style={{ display: "flex", justifyContent: "center", padding: "10px 0 2px" }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: "rgba(196,181,253,0.15)" }} />
+    <Sheet
+      kicker={activeCount > 0 ? `${activeCount} active` : "Refine"}
+      title="Sort & filter"
+      onClose={onClose}
+      footer={(
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <button type="button" className="btn btn-quiet" onClick={clearAll}>Clear all</button>
+          <button type="button" className="btn btn-light btn-lg" style={{ flex: 1 }} onClick={onClose}>See results</button>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 18px 14px" }}>
-          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17 }}>
-            Sort &amp; Filter {activeCount > 0 && <span style={{ background: "#C4B5FD", color: "#0A0812", borderRadius: 999, padding: "2px 9px", fontSize: 12, marginLeft: 6 }}>{activeCount}</span>}
-          </div>
-          <button onClick={clearAll} style={{ background: "none", border: "none", color: "#FF8B8B", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>Clear all</button>
-        </div>
-
-        <div style={{ overflowY: "auto", padding: "0 18px 110px", display: "flex", flexDirection: "column", gap: 24 }}>
-
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#857DA8", marginBottom: 10, letterSpacing: 1.5 }}>SORT BY</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-              {SORT_OPTIONS.map(opt => (
-                <button key={opt.id} onClick={() => setSort(opt.id)} style={{ background: prefs.sortBy === opt.id ? "#C4B5FD" : "#1A1630", color: prefs.sortBy === opt.id ? "#0A0812" : "#CFC7EC", border: "none", borderRadius: 14, padding: "12px 6px", cursor: "pointer", fontSize: 12, fontWeight: 700, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, transition: "background 150ms" }}>
-                  <span style={{ fontSize: 20 }}>{opt.emoji}</span>{opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#857DA8", marginBottom: 10, letterSpacing: 1.5 }}>ROOM TYPE</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {ROOM_TYPE_OPTIONS.map(opt => (
-                <button key={opt.id} onClick={() => toggle("roomType", opt.id)} style={{ background: prefs.roomType === opt.id ? "#E9E3FF" : "#1A1630", color: prefs.roomType === opt.id ? "#07060C" : "#CFC7EC", border: "none", borderRadius: 999, padding: "9px 15px", cursor: "pointer", fontSize: 12.5, fontWeight: 600 }}>
-                  {opt.emoji} {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#857DA8", marginBottom: 10, letterSpacing: 1.5 }}>WALK TIME</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {WALK_OPTIONS.map(opt => (
-                <button key={String(opt.id)} onClick={() => setWalk(opt.id)} style={{ background: prefs.walkTime === opt.id ? "#E9E3FF" : "#1A1630", color: prefs.walkTime === opt.id ? "#07060C" : "#CFC7EC", border: "none", borderRadius: 999, padding: "9px 15px", cursor: "pointer", fontSize: 12.5, fontWeight: 600 }}>
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#857DA8", marginBottom: 10, letterSpacing: 1.5 }}>CAPACITY</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {CAP_OPTIONS.map(opt => (
-                <button key={opt.id} onClick={() => setCap(opt.id)} style={{ background: prefs.capacity === opt.id ? "#E9E3FF" : "#1A1630", color: prefs.capacity === opt.id ? "#07060C" : "#CFC7EC", border: "none", borderRadius: 999, padding: "9px 15px", cursor: "pointer", fontSize: 12.5, fontWeight: 600 }}>
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#857DA8", marginBottom: 10, letterSpacing: 1.5 }}>VIBE</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {[{v: null, l: "Any"}, {v: "silent", l: "🤫 Silent"}, {v: "quiet", l: "🔇 Quiet-ish"}, {v: "medium", l: "🔉 Background hum"}, {v: "loud", l: "🔊 Chaos energy"}].map(({v, l}) => (
-                <button key={String(v)} onClick={() => setPrefs(p => ({ ...p, vibe: p.vibe === v ? null : v }))} style={{ background: prefs.vibe === v ? "#E9E3FF" : "#1A1630", color: prefs.vibe === v ? "#07060C" : "#CFC7EC", border: "none", borderRadius: 999, padding: "9px 15px", cursor: "pointer", fontSize: 12.5, fontWeight: 600 }}>
-                  {l}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#857DA8", marginBottom: 10, letterSpacing: 1.5 }}>MUST HAVE</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {[["plug", "⚡ Charging"], ["wifi+", "📶 Wi-Fi+"], ["ac", "❄️ AC"]].map(([tag, label]) => (
-                <button key={tag} onClick={() => toggleReq(tag)} style={{ background: prefs.requirements.includes(tag) ? "#C4B5FD" : "#1A1630", color: prefs.requirements.includes(tag) ? "#0A0812" : "#CFC7EC", border: "none", borderRadius: 999, padding: "9px 15px", cursor: "pointer", fontSize: 12.5, fontWeight: 600 }}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,0.06)", borderRadius: 14, padding: "12px 14px" }}>
-            <div>
-              <div style={{ fontSize: 13.5, fontWeight: 600 }}>Free rooms only</div>
-              <div style={{ fontSize: 11.5, color: "#A39CC4", marginTop: 2 }}>Hide occupied rooms from results</div>
-            </div>
-            <div onClick={() => setPrefs(p => ({ ...p, freeOnly: !p.freeOnly }))} style={{ width: 46, height: 26, borderRadius: 13, background: prefs.freeOnly ? "#C4B5FD" : "#221C3B", cursor: "pointer", position: "relative", transition: "background 200ms", flexShrink: 0 }}>
-              <div style={{ width: 18, height: 18, borderRadius: "50%", background: prefs.freeOnly ? "#0A0812" : "#F4F1FF", position: "absolute", top: 4, left: prefs.freeOnly ? 24 : 4, transition: "left 200ms" }} />
-            </div>
-          </div>
-
-        </div>
-
-        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "12px 18px 28px", background: "linear-gradient(transparent, #100D1B 35%)" }}>
-          <button onClick={onClose} style={{ width: "100%", background: "linear-gradient(180deg, #F1ECFF, #A78BFA)", color: "#0A0812", boxShadow: "0 1px 0 rgba(255,255,255,.5) inset, 0 6px 18px rgba(0,0,0,.35)", border: "none", borderRadius: 14, padding: "14px", fontWeight: 700, fontSize: 15, cursor: "pointer", fontFamily: "'Space Grotesk', sans-serif" }}>
-            See results
-          </button>
+      )}
+    >
+      <div className="filter-group">
+        <div className="sec">Sort by</div>
+        <div className="sort-grid">
+          {SORT_OPTIONS.map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" aria-pressed={prefs.sortBy === id} className={`chip${prefs.sortBy === id ? " on" : ""}`} onClick={() => setSort(id)}><Icon size={16} />{label}</button>
+          ))}
         </div>
       </div>
-    </>
+      <div className="filter-group">
+        <div className="sec">Room type</div>
+        <div className="wrap">
+          {ROOM_TYPE_OPTIONS.map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" aria-pressed={prefs.roomType === id} className={`chip${prefs.roomType === id ? " on" : ""}`} onClick={() => toggle("roomType", id)}><Icon size={14} />{label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="filter-group">
+        <div className="sec">Walk time</div>
+        <div className="wrap">
+          {WALK_OPTIONS.map((opt) => (
+            <button key={String(opt.id)} type="button" aria-pressed={prefs.walkTime === opt.id} className={`chip${prefs.walkTime === opt.id ? " on" : ""}`} onClick={() => setWalk(opt.id)}>{opt.label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="filter-group">
+        <div className="sec">Capacity</div>
+        <div className="wrap">
+          {CAP_OPTIONS.map((opt) => (
+            <button key={opt.id} type="button" aria-pressed={prefs.capacity === opt.id} className={`chip${prefs.capacity === opt.id ? " on" : ""}`} onClick={() => setCap(opt.id)}>{opt.label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="filter-group">
+        <div className="sec">Vibe</div>
+        <div className="wrap">
+          {VIBE_OPTIONS.map(({ v, l }) => (
+            <button key={String(v)} type="button" aria-pressed={prefs.vibe === v} className={`chip${prefs.vibe === v ? " on" : ""}`} onClick={() => setPrefs(p => ({ ...p, vibe: p.vibe === v ? null : v }))}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <div className="filter-group">
+        <div className="sec">Must have</div>
+        <div className="wrap">
+          {MUST_HAVES.map(([tag, label, Icon]) => (
+            <button key={tag} type="button" aria-pressed={prefs.requirements.includes(tag)} className={`chip${prefs.requirements.includes(tag) ? " on" : ""}`} onClick={() => toggleReq(tag)}><Icon size={14} />{label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="filter-group">
+        <div className="toggle-row">
+          <div><b>Free rooms only</b><small>Hide rooms with a class on</small></div>
+          <button type="button" role="switch" aria-checked={!!prefs.freeOnly} aria-label="Free rooms only" className="switch" onClick={() => setPrefs(p => ({ ...p, freeOnly: !p.freeOnly }))} />
+        </div>
+      </div>
+    </Sheet>
   );
 }
+
+
+// What the 3D campus shows before sign-in: the real rooms at the demo time
+// (Mon 11:15) with the seed timetable, run through the same status logic.
+const DEMO_SCENE = (() => {
+  const nowMin = toMin(DEMO_TIME);
+  const list = ROOM_META.map((r) => ({ room: r, status: roomStatus(SEED_ROOM_SLOTS[r.id] || [], DEMO_DAY, nowMin) }));
+  const best = list.filter((x) => x.status.free).map((x) => ({ ...x, ...calculateRoomScore(x.room, x.status, DEFAULT_PREFS) })).sort((a, b) => b.score - a.score)[0];
+  const rooms = list.map(({ room, status }) => ({
+    id: room.id, block: room.block, floor: room.floor, pos: room.pos, capacity: room.capacity,
+    free: !!status.free, closed: !!status.closed, best: !!best && best.room.id === room.id,
+    label: room.name, note: status.free ? `free ${fmtMin(status.freeFor)}` : null,
+  }));
+  return { rooms, free: rooms.filter((r) => r.free).length, bestName: best ? best.room.name : "None free" };
+})();
 
 // =========================================================================
 // MAIN APP
@@ -714,9 +672,6 @@ export default function GhostSlot() {
   const restoredFor = useRef(null);
   const [extraBooked, setExtraBooked] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
-  const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 800);
-  useEffect(() => { const h = () => setWindowWidth(window.innerWidth); window.addEventListener('resize', h); return () => window.removeEventListener('resize', h); }, []);
-  const isDesktop = windowWidth >= 768;
   const [toast, setToast] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -1158,32 +1113,43 @@ export default function GhostSlot() {
     setPrefs((p) => ({ ...DEFAULT_PREFS, location: match.block, sortBy: p.sortBy }));
   }
 
+  // What the 3D campus shows: each room's window, lit from the same status
+  // logic as the lists. Your room pulses white; the best pick gets a beacon.
+  const bookedId = booking ? booking.roomId : null;
+  const bestId = bestMatch && bestMatch.status.free ? bestMatch.room.id : null;
+  const sceneRooms = useMemo(() => roomsWithStatus.map(({ room, status }) => ({
+    id: room.id, block: room.block, floor: room.floor, pos: room.pos, capacity: room.capacity,
+    free: !!status.free && !status.closed, closed: !!status.closed,
+    mine: bookedId === room.id, best: bestId === room.id,
+    label: room.name, note: status.free ? `free ${fmtMin(status.freeFor)}` : null,
+  })), [roomsWithStatus, bookedId, bestId]);
+
   if (!authChecked) {
-    return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#050409" }}>
-        <BrandMark size={48} glow />
-      </div>
-    );
+    return <div className="gx-boot" role="status" aria-label="Loading GhostSlot"><GhostMark size={44} /></div>;
   }
   if (!currentUser) {
+    const demo = DEMO_SCENE;
     return (
       <div className="gx-root gx-auth">
-        <div className="gx-bg" aria-hidden="true" />
-        <header className="gx-nav"><a className="gx-word" href="/" aria-label="GhostSlot home"><BrandMark size={32} /><Wordmark size={19} /></a></header>
+        <div className="gx-scene"><CampusScene rooms={demo.rooms} label={`3D campus at the demo time: ${demo.free} of ${demo.rooms.length} rooms free, amber windows are the free rooms.`} /></div>
+        <header className="gx-nav"><a className="gx-word" href="/" aria-label="GhostSlot home"><GhostMark size={26} />GhostSlot</a></header>
         <main className="gx-layout">
           <section className="gx-stage" aria-label="GhostSlot">
-            <GhostCanvas free={4} />
             <div className="gx-copy">
-              <p className="gx-kicker">Chandigarh University · free rooms, from the timetable</p>
-              <h1>Find a free room<br /><em>before the bell.</em></h1>
-              <ul className="gx-auth-features">
-                <li><b>01</b>Say what you need, like "quiet room near CSE for an hour".</li>
-                <li><b>02</b>See empty rooms ranked by walking time from you.</li>
-                <li><b>03</b>Book one in a tap. It frees itself when you're done.</li>
-              </ul>
+              <p className="gx-kicker"><i aria-hidden="true" />Chandigarh University · free rooms, from the timetable</p>
+              <h1 className="gx-h1"><span>Find a free room</span><span className="l2">before the bell.</span></h1>
+              <p className="gx-lede">Every amber window is an empty room right now. Ask in plain words, walk the shortest way, book it in one tap. It frees itself when you're done.</p>
             </div>
+            <dl className="gx-readout">
+              <div><dt>Free now</dt><dd className="amber"><i className="dot free" aria-hidden="true" />{demo.free} of {demo.rooms.length}</dd></div>
+              <div><dt>Best pick</dt><dd>{demo.bestName}</dd></div>
+              <div><dt>Your room</dt><dd className="mute">Sign in</dd></div>
+              <div><dt>Demo time</dt><dd className="tnum">{DEMO_DAY} {DEMO_TIME}</dd></div>
+            </dl>
           </section>
-          <section className="gx-panel" aria-label="Sign in"><AuthScreen onAuthed={handleAuthed} embedded /></section>
+          <section className="gx-dock" aria-label="Sign in">
+            <div className="gx-dock-body"><AuthScreen onAuthed={handleAuthed} embedded /></div>
+          </section>
         </main>
       </div>
     );
@@ -1198,21 +1164,28 @@ export default function GhostSlot() {
   const freeNow = roomsWithStatus.filter(({ status }) => status.free && !status.closed).length;
   const pick = bestMatch && bestMatch.status.free ? bestMatch.room.name : "None free";
   const currentLabel = navItems.find((n) => n.id === view)?.label;
+  const showOnMap = (room) => { setMapFocusId(room.id); setTab("map"); };
+  const moreRooms = scoredRooms.slice(1 + alternatives.length);
+  const initial = (currentUser.name || "?").trim().charAt(0).toUpperCase();
 
   return (
     <div className="gx-root">
-      <div className="gx-bg" aria-hidden="true" />
+      <div className="gx-scene">
+        <CampusScene rooms={sceneRooms} label={`3D campus: ${freeNow} of ${roomsWithStatus.length} rooms free now${bestId ? `, best pick ${pick}` : ""}${booking ? `, your room ${booking.roomName}` : ""}.`} />
+      </div>
       <header className="gx-nav">
-        <a className="gx-word" href="/" aria-label="GhostSlot home"><BrandMark size={32} /><Wordmark size={19} /></a>
+        <a className="gx-word" href="/" aria-label="GhostSlot home"><GhostMark size={26} />GhostSlot</a>
         <nav className="gx-pill" aria-label="Sections">
           {navItems.map((n) => { const Icon = n.icon; return (
             <button key={n.id} type="button" className={view === n.id ? "on" : ""} aria-current={view === n.id ? "page" : undefined} onClick={() => setTab(n.id)}>
-              <Icon size={14} />{n.label}
+              <Icon size={15} aria-hidden="true" />{n.label}
             </button>
           ); })}
         </nav>
         <div className="gx-right">
-          <span className="gx-user"><b>{currentUser.name}</b>
+          <span className="gx-user">
+            <span className="gx-avatar" aria-hidden="true">{initial}</span>
+            <b>{currentUser.name}</b>
             <button type="button" className="gx-iconbtn" onClick={() => handleLogout()} aria-label="Log out" title="Log out"><LogOut size={14} /></button>
           </span>
         </div>
@@ -1220,258 +1193,210 @@ export default function GhostSlot() {
 
       <main className="gx-layout">
         <section className="gx-stage" aria-label="Campus right now">
-          <GhostCanvas free={freeNow} booked={!!booking} />
           <div className="gx-copy">
-            <p className="gx-kicker">{roleMeta.tagline}</p>
+            <p className="gx-kicker"><i aria-hidden="true" />{roleMeta.tagline}</p>
             {role === "faculty"
-              ? <h1>Your classes,<br /><em>and the rooms between.</em></h1>
-              : <h1>Find a free room<br /><em>before the bell.</em></h1>}
-            <p className="gx-lede">Empty classrooms, labs and pods straight from the timetable, ranked by how far you have to walk. Book one in a tap; it frees itself when your time is up.</p>
+              ? <h1 className="gx-h1"><span>Your classes,</span><span className="l2">and the rooms between.</span></h1>
+              : <h1 className="gx-h1"><span>Find a free room</span><span className="l2">before the bell.</span></h1>}
+            <p className="gx-lede">Amber windows are rooms free right now, straight from the timetable. Drag the campus to look around.</p>
           </div>
           <dl className="gx-readout" aria-live="polite">
-            <div><dt>Free now</dt><dd className="mint">{freeNow} of {roomsWithStatus.length}</dd></div>
-            <div><dt>Best pick</dt><dd>{pick}</dd></div>
-            <div><dt>Your room</dt><dd className={booking ? "lav" : ""}>{booking ? fmt(booking.secondsLeft) : "None"}</dd></div>
-            <div><dt>{clock.live ? "Live clock" : "Set to"}</dt><dd>{day} {time}</dd></div>
+            <div><dt>Free now</dt><dd className="amber"><i className="dot free" aria-hidden="true" />{freeNow} of {roomsWithStatus.length}</dd></div>
+            <div><dt>Best pick</dt><dd className={bestId ? "" : "mute"}>{pick}</dd></div>
+            <div><dt>Your room</dt><dd className={booking ? "moon" : "mute"}>{booking ? <><i className="dot mine" aria-hidden="true" />{fmt(booking.secondsLeft)}</> : "None"}</dd></div>
+            <div><dt>{clock.live ? "Live clock" : "Set to"}</dt><dd className="tnum">{day} {time}</dd></div>
           </dl>
         </section>
 
-        <section className="gx-panel" aria-label={currentLabel}>
-          <div className="gx-panel-head">
+        <section className="gx-dock" aria-label={currentLabel}>
+          <div className="gx-dock-head">
             <h2>{currentLabel}</h2>
             <TimeDayPicker {...pickerProps} />
           </div>
-          <div className="gx-scroll" key={view}>
+          <div className="gx-dock-body">
       {bookAsk && (
-        <div role="dialog" aria-modal="true" aria-label="What is this booking for?" onClick={() => setBookAsk(null)} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(7,6,12,0.72)", display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 16 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "linear-gradient(180deg, #17132A, #0E0B18)", boxShadow: "0 30px 80px -20px #000", border: "1px solid rgba(196,181,253,0.14)", borderRadius: 20, padding: 18, display: "flex", flexDirection: "column", gap: 10, marginBottom: "env(safe-area-inset-bottom)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-              <div>
-                <div style={{ fontSize: 11, color: "#A39CC4", fontFamily: "'JetBrains Mono', monospace", letterSpacing: 0.5 }}>BOOK AN EMPTY ROOM</div>
-                <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 18 }}>{bookAsk.room.name}</div>
-                <div style={{ fontSize: 12, color: "#A39CC4" }}>Empty till {toHHMM(bookAsk.status.freeUntilMin)} by the timetable. What's it for?</div>
-              </div>
-              <button onClick={() => setBookAsk(null)} aria-label="Cancel" style={{ background: "none", border: "none", cursor: "pointer", padding: 4 }}><X size={18} color="#A39CC4" /></button>
-            </div>
+        <Sheet kicker="Book an empty room" title={bookAsk.room.name} sub={`Empty till ${toHHMM(bookAsk.status.freeUntilMin)} by the timetable. What's it for?`} onClose={() => setBookAsk(null)} label="What is this booking for?">
+          <div>
             {(BOOKING_PURPOSES[role] || BOOKING_PURPOSES.student).map((p) => (
-              <button key={p.id} onClick={() => { const a = bookAsk; setBookAsk(null); handleBook(a.room, a.status, a.wanted, p.label); }}
-                style={{ textAlign: "left", background: "rgba(0,0,0,0.32)", border: "1px solid rgba(196,181,253,0.12)", borderRadius: 14, padding: "12px 14px", cursor: "pointer", color: "#F4F1FF", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                <span><span style={{ display: "block", fontWeight: 700, fontSize: 14 }}>{p.label}</span><span style={{ fontSize: 12, color: "#A39CC4" }}>{p.hint}</span></span>
-                <ChevronRight size={16} color="#C4B5FD" />
+              <button key={p.id} type="button" className="opt-row" onClick={() => { const a = bookAsk; setBookAsk(null); handleBook(a.room, a.status, a.wanted, p.label); }}>
+                <span><b>{p.label}</b><small>{p.hint}</small></span>
+                <ArrowRight size={16} />
               </button>
             ))}
-            <div style={{ fontSize: 11, color: "#857DA8", lineHeight: 1.4 }}>Only rooms with no class on the timetable can be booked. It frees itself when your time is up.</div>
           </div>
-        </div>
+          <p className="small faint" style={{ margin: "14px 0 0" }}>Only rooms with no class on the timetable can be booked. It frees itself when your time is up.</p>
+        </Sheet>
       )}
 
       {booking && (
-        <div style={{ margin: "0 18px 14px", background: "linear-gradient(180deg, #F1ECFF, #A78BFA)", color: "#0A0812", boxShadow: "0 1px 0 rgba(255,255,255,.5) inset, 0 10px 30px rgba(0,0,0,.45)", borderRadius: 16, padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div>
-            <div style={{ fontSize: 11, color: "rgba(10,8,18,0.6)", fontFamily: "'JetBrains Mono', monospace" }}>RESERVED BY YOU</div>
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15 }}>{booking.roomName}</div>
-            {booking.purpose && <div style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(10,8,18,0.7)" }}>{booking.purpose}</div>}
+        <div className="bookbar">
+          <div style={{ minWidth: 0 }}>
+            <div className="kick ink2" style={{ display: "flex", alignItems: "center", gap: 8 }}><i className="dot mine" aria-hidden="true" />Your room</div>
+            <div className="bookbar-name">{booking.roomName}</div>
+            {booking.purpose && <div className="bookbar-purpose">{booking.purpose}</div>}
           </div>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: 500 }}>{fmt(booking.secondsLeft)}</div>
-            <div style={{ display: "flex", gap: 6, marginTop: 4, justifyContent: "flex-end" }}>
-              <button onClick={() => { setMapFocusId(booking.roomId); setTab("map"); }} aria-label="Directions to my room" style={{ fontSize: 11, background: "rgba(10,8,18,0.12)", border: "1px solid rgba(10,8,18,0.35)", color: "#0A0812", borderRadius: 8, padding: "4px 8px", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 3, fontWeight: 600 }}><Navigation size={11} /> Go</button>
-              <button onClick={endEarly} style={{ fontSize: 11, background: "#0A0812", border: "none", color: "#F4F1FF", borderRadius: 8, padding: "4px 8px", cursor: "pointer", whiteSpace: "nowrap" }}>I'm out</button>
+          <div>
+            <div className="bookbar-time" aria-label={`${Math.ceil(booking.secondsLeft / 60)} minutes left`}>{fmt(booking.secondsLeft)}</div>
+            <div className="bookbar-actions">
+              <button type="button" className="btn btn-xs btn-ghost" onClick={() => { setMapFocusId(booking.roomId); setTab("map"); }} aria-label="Directions to my room"><Navigation size={12} /> Go</button>
+              <button type="button" className="btn btn-xs btn-light" onClick={endEarly}>I'm out</button>
             </div>
           </div>
         </div>
       )}
 
       {!online && (
-        <div role="status" style={{ margin: "0 18px 12px", background: "rgba(245,181,68,0.1)", border: "1px solid rgba(245,181,68,0.35)", color: "#F5B544", borderRadius: 12, padding: "8px 12px", fontSize: 12, display: "flex", gap: 6, alignItems: "center" }}>
-          <WifiOff size={13} /> You're offline. Rooms shown from the last update; booking and AI search come back when you reconnect.
+        <div role="status" className="note" style={{ marginBottom: 18 }}>
+          <WifiOff size={14} /> <span>You're offline. Rooms shown from the last update; booking and AI search come back when you reconnect.</span>
         </div>
       )}
 
       <ErrorBoundary resetKey={view}>
       <Suspense fallback={<ScreenLoading />}>
-      <div className="gs-tab-wrap">
+      <div key={view}>
       {view === "find" && (
-        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 14 }}>
-          <GhostSlotInfo />
-
-          <WhereAmI places={places} location={you} onSet={setYou} onClear={() => setYou(null)} />
-
-          <div style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(167,139,250,0.3)", borderRadius: 16, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 700, color: "#D2C8F5" }}>
-                <Wand2 size={13} /> AI-assisted room search
-              </div>
-              {aiConfigured ? (
-                <Pill tone={aiStatus === "error" ? "coral" : "lime"}>
-                  {aiStatus === "loading" ? "thinking…" : aiStatus === "error" ? "fallback: local parser" : "Gemini-powered"}
-                </Pill>
-              ) : (
-                <Pill>local parser</Pill>
-              )}
-            </div>
-            <div style={{ position: "relative" }}>
+        <div className="gx-stack gx-rise">
+          <div>
+            <div className="search">
+              <Search size={18} aria-hidden="true" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") runQuery(query); }}
-                placeholder="e.g. quiet place near CSE for 90 minutes with charging"
+                placeholder="Ask for a room… quiet, near CSE, 90 min"
+                aria-label="Describe the room you need"
                 disabled={aiStatus === "loading"}
-                style={{ width: "100%", background: "rgba(0,0,0,0.32)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 12, padding: "11px 46px 11px 12px", color: "#F4F1FF", fontSize: 13, outline: "none", opacity: aiStatus === "loading" ? 0.6 : 1 }}
+                maxLength={300}
               />
-              <button onClick={() => runQuery(query)} disabled={aiStatus === "loading"} style={{ position: "absolute", right: 6, top: 6, background: "#C4B5FD", border: "none", borderRadius: 8, width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center", cursor: aiStatus === "loading" ? "default" : "pointer" }}>
-                {aiStatus === "loading" ? <RefreshCw size={14} color="#07060C" className="gs-spin" /> : <ArrowRight size={14} color="#07060C" />}
+              <button type="button" onClick={() => runQuery(query)} disabled={aiStatus === "loading"} aria-label="Search">
+                {aiStatus === "loading" ? <RefreshCw size={16} className="gs-spin" /> : <ArrowRight size={17} />}
               </button>
             </div>
-            <button onClick={runDemoQuery} style={{ alignSelf: "flex-start", background: "none", border: "none", color: "#857DA8", fontSize: 11, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
-              <Sparkle size={11} /> Try: "{DEMO_QUERY}"
-            </button>
-            {understood.length > 0 && (
-              <div style={{ fontSize: 11.5, color: "#E9E3FF", background: "rgba(167,139,250,0.08)", borderRadius: 10, padding: "8px 10px" }}>
-                <b>AI understood:</b> {understood.join(" · ")}
-              </div>
-            )}
+            <div className="search-meta">
+              <button type="button" className="search-try" onClick={runDemoQuery}>Try “{DEMO_QUERY}”</button>
+              <span className="kick" title={aiConfigured ? "Your words are read by Gemini through the GhostSlot server" : "Read on this device by a built-in parser"}>
+                {aiConfigured ? (aiStatus === "loading" ? "Thinking…" : aiStatus === "error" ? "Local parser (fallback)" : "Gemini") : "Local parser"}
+              </span>
+            </div>
+            {understood.length > 0 && <div className="understood">Understood <b>{understood.join(" · ")}</b></div>}
             {aiStatus === "error" && aiError && (
-              <div style={{ fontSize: 11, color: "#FF8B8B", background: "rgba(255,107,107,0.08)", borderRadius: 10, padding: "8px 10px" }}>
-                Gemini request failed ({aiError}) — used the built-in parser instead.
-              </div>
+              <div className="note note-err" style={{ marginTop: 10 }}><AlertTriangle size={14} /><span>Gemini request failed ({aiError}). Used the built-in parser instead.</span></div>
             )}
           </div>
 
-          <div style={{ display: "flex", gap: 6, overflowX: "auto" }}>
-            {DURATION_PRESETS.map((d) => (
-              <button key={d} onClick={() => setPrefs((p) => ({ ...p, duration: d }))} style={{ flexShrink: 0, background: prefs.duration === d ? "#C4B5FD" : "#120F1E", color: prefs.duration === d ? "#0A0812" : "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 999, padding: "6px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
-                {d} min
-              </button>
+          <div className="chips" role="group" aria-label="Quick filters">
+            <label className={`chip-select${prefs.duration !== DEFAULT_PREFS.duration ? " on" : ""}`}>
+              <span className="sr-only">How long</span>
+              <select value={DURATION_PRESETS.includes(prefs.duration) ? prefs.duration : ""} onChange={(e) => setPrefs((p) => ({ ...p, duration: Number(e.target.value) }))}>
+                {!DURATION_PRESETS.includes(prefs.duration) && <option value="">{prefs.duration} min</option>}
+                {DURATION_PRESETS.map((d) => <option key={d} value={d}>{d} min</option>)}
+              </select>
+              <ChevronDown size={13} aria-hidden="true" />
+            </label>
+            <label className={`chip-select${prefs.location !== "Anywhere" ? " on" : ""}`}>
+              <span className="sr-only">Where</span>
+              <select value={prefs.location} onChange={(e) => setPrefs((p) => ({ ...p, location: e.target.value }))}>
+                {LOCATIONS.map((loc) => <option key={loc} value={loc}>{loc === "Anywhere" ? "Anywhere" : `Near ${loc.replace(" Block", "").replace("Central ", "")}`}</option>)}
+              </select>
+              <ChevronDown size={13} aria-hidden="true" />
+            </label>
+            <button type="button" aria-pressed={matchMyFreeTime} className={`chip${matchMyFreeTime ? " on" : ""}`} onClick={() => setMatchMyFreeTime((q) => !q)}><CalendarClock size={13} />My free time</button>
+            <button type="button" aria-pressed={prefs.vibe === "quiet"} className={`chip${prefs.vibe === "quiet" ? " on" : ""}`} onClick={() => setPrefs((p) => ({ ...p, vibe: p.vibe === "quiet" ? null : "quiet" }))}><VolumeX size={13} />Quiet</button>
+            {[["plug", "Charging", Plug], ["wifi+", "Wi-Fi", Wifi]].map(([tag, label, Icon]) => (
+              <button key={tag} type="button" aria-pressed={prefs.requirements.includes(tag)} className={`chip${prefs.requirements.includes(tag) ? " on" : ""}`} onClick={() => toggleRequirement(tag)}><Icon size={13} />{label}</button>
             ))}
-          </div>
-
-          <div style={{ display: "flex", gap: 6, overflowX: "auto" }}>
-            {LOCATIONS.map((loc) => (
-              <button key={loc} onClick={() => setPrefs((p) => ({ ...p, location: loc }))} style={{ flexShrink: 0, background: prefs.location === loc ? "#E9E3FF" : "#120F1E", color: prefs.location === loc ? "#07060C" : "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 999, padding: "6px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
-                <Building2 size={11} /> {loc === "Anywhere" ? "Anywhere" : `Near ${loc.replace(" Block", "").replace("Central ", "")}`}
-              </button>
-            ))}
-          </div>
-
-          <div style={{ display: "flex", gap: 6, overflowX: "auto" }}>
-            <button onClick={() => setMatchMyFreeTime((q) => !q)} style={{ flexShrink: 0, background: matchMyFreeTime ? "#C4B5FD" : "#120F1E", color: matchMyFreeTime ? "#0A0812" : "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 999, padding: "7px 13px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>
-              <CalendarClock size={11} style={{ marginRight: 4, verticalAlign: -2 }} />my free time
-            </button>
-            <button onClick={() => setPrefs((p) => ({ ...p, vibe: p.vibe === "quiet" ? null : "quiet" }))} style={{ flexShrink: 0, background: prefs.vibe === "quiet" ? "#E9E3FF" : "#120F1E", color: prefs.vibe === "quiet" ? "#07060C" : "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 999, padding: "7px 13px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>
-              <Snowflake size={11} style={{ marginRight: 4, verticalAlign: -2 }} />quiet
-            </button>
-            {[["plug", "charging"], ["wifi+", "wi-fi"]].map(([tag, label]) => (
-              <button key={tag} onClick={() => toggleRequirement(tag)} style={{ flexShrink: 0, background: prefs.requirements.includes(tag) ? "#E9E3FF" : "#120F1E", color: prefs.requirements.includes(tag) ? "#07060C" : "#F4F1FF", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 999, padding: "7px 13px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>
-                {label}
-              </button>
-            ))}
-            <button onClick={() => setShowFilters(true)} style={{ flexShrink: 0, marginLeft: "auto", background: activeFilterCount > 0 ? "#C4B5FD" : "#1A1630", color: activeFilterCount > 0 ? "#0A0812" : "#CFC7EC", border: activeFilterCount > 0 ? "none" : "1px solid rgba(196,181,253,0.12)", borderRadius: 999, padding: "7px 14px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
-              <Sparkles size={13} />
-              {activeFilterCount > 0 ? `Filters (${activeFilterCount})` : "Sort & Filter"}
-            </button>
+            <button type="button" className="chip" onClick={() => setShowFilters(true)}><SlidersHorizontal size={13} />Sort &amp; filter{activeFilterCount > 0 && <span className="count">{activeFilterCount}</span>}</button>
           </div>
 
           {showFilters && (
-            <FiltersPanel
-              prefs={prefs}
-              setPrefs={setPrefs}
-              onClose={() => setShowFilters(false)}
-              activeCount={activeFilterCount}
-            />
+            <FiltersPanel prefs={prefs} setPrefs={setPrefs} onClose={() => setShowFilters(false)} activeCount={activeFilterCount} />
           )}
 
           {matchMyFreeTime && myAvailableNow < (prefs.duration || 30) && (
-            <div style={{ fontSize: 12, color: "#FF8B8B", background: "rgba(255,107,107,0.08)", borderRadius: 12, padding: 10 }}>
-              You only have {fmtMin(myAvailableNow)} free right now per your timetable — that's short of your {prefs.duration || 30} min ask.
-            </div>
+            <div className="note"><CalendarClock size={14} /><span>You only have <b>{fmtMin(myAvailableNow)}</b> free right now on your timetable, short of your {prefs.duration || 30} min ask.</span></div>
           )}
 
-          {bestMatch ? (
-            <div style={{ background: "linear-gradient(180deg, #1B1732, #100D1B)", border: "1px solid rgba(167,139,250,0.35)", borderRadius: 18, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#E9E3FF", display: "flex", alignItems: "center", gap: 4 }}>
-                  <Sparkles size={13} /> BEST MATCH
+          {bestMatch ? (() => {
+            const { room, status, score } = bestMatch;
+            const mine = booking && booking.roomId === room.id;
+            const canBookBest = room.bookable !== false && status.free && !mine;
+            const lines = getRecommendationExplanation(room, status, prefs).slice(1);
+            return (
+              <section className="best" aria-label="Best match">
+                <div className="best-top"><span className="kick amber">Best match</span><span className="score"><b>{score}</b>% match</span></div>
+                <h3>{room.name}</h3>
+                <Status meta={statusMeta(room, status, prefs, booking)} />
+                {lines.length > 0 && <ul>{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>}
+                <div className="best-actions">
+                  {canBookBest && (
+                    <button type="button" className="btn btn-amber btn-lg btn-block" onClick={() => handleBook(room, status)} disabled={!!booking}>
+                      {booking ? "End your current booking first" : <>Book {bookMinutes(prefs, status)} min <ArrowRight size={16} className="arrow" /></>}
+                    </button>
+                  )}
+                  <button type="button" className={`btn btn-block ${canBookBest ? "btn-ghost" : "btn-amber btn-lg"}`} onClick={() => showOnMap(room)}>
+                    <Navigation size={15} /> {you ? `Take me there · ${room.walk.replace(" walk", "")} from you` : "Show me the way"}
+                  </button>
                 </div>
-                <Pill tone="lime">{bestMatch.score}% match</Pill>
-              </div>
-              <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 19 }}>{bestMatch.room.name}</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                {getRecommendationExplanation(bestMatch.room, bestMatch.status, prefs).map((line, i) => (
-                  <div key={i} style={{ fontSize: 12.5, color: "#CFC7EC", display: "flex", gap: 6, alignItems: "flex-start" }}>
-                    <CheckCircle2 size={13} color="#E9E3FF" style={{ marginTop: 1, flexShrink: 0 }} /> {line}
+              </section>
+            );
+          })() : (
+            <section className="best" aria-label="No exact match">
+              <div className="best-top"><span className="kick">No exact match</span></div>
+              <h3 style={{ fontSize: 26 }}>Nothing fits everything right now.</h3>
+              <p className="small muted" style={{ margin: "10px 0 0" }}>Closest options:</p>
+              <div className="rows" style={{ marginTop: 8 }}>
+                {closestOptions.map(({ room, status, score }) => (
+                  <div key={room.id} className="row-static">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="row-title">{room.name}</div>
+                      <div className="row-sub"><Status meta={statusMeta(room, status, prefs, booking)} /><span className="faint">/</span>{room.walk}</div>
+                    </div>
+                    <span className="score"><b>{score}</b>%</span>
                   </div>
                 ))}
               </div>
-              {bestMatch.room.bookable !== false && bestMatch.status.free && !(booking && booking.roomId === bestMatch.room.id) && (
-                <button onClick={() => handleBook(bestMatch.room, bestMatch.status)} disabled={!!booking} style={{ background: booking ? "rgba(196,181,253,0.06)" : "#C4B5FD", color: booking ? "#857DA8" : "#07060C", border: "none", borderRadius: 12, padding: "11px 14px", fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14, cursor: booking ? "not-allowed" : "pointer" }}>
-                  {booking ? "end current booking first" : "Lock it in"}
-                </button>
-              )}
-              <button onClick={() => { setMapFocusId(bestMatch.room.id); setTab("map"); }} style={{ background: "rgba(139,92,246,0.12)", color: "#E9E3FF", border: "1px solid rgba(139,92,246,0.4)", borderRadius: 12, padding: "10px 14px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                <Navigation size={14} /> {you ? `Take me there · ${bestMatch.room.walk.replace(" walk", "")} from you` : "Show me the way"}
-              </button>
-            </div>
-          ) : (
-            <div style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(255,107,107,0.3)", borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                <AlertTriangle size={16} color="#FF8B8B" style={{ flexShrink: 0, marginTop: 1 }} />
-                <div style={{ fontSize: 12.5, color: "#CFC7EC" }}>No room matches everything you asked for right now. Closest options:</div>
+              <div className="wrap" style={{ marginTop: 14 }}>
+                {prefs.location !== "Anywhere" && <button type="button" className="chip" onClick={() => setPrefs((p) => ({ ...p, location: "Anywhere" }))}>Expand location</button>}
+                {prefs.vibe && <button type="button" className="chip" onClick={() => setPrefs((p) => ({ ...p, vibe: null }))}>Remove vibe filter</button>}
+                {prefs.duration > 30 && <button type="button" className="chip" onClick={() => setPrefs((p) => ({ ...p, duration: Math.max(30, p.duration - 30) }))}><RefreshCw size={12} />Allow {Math.max(30, prefs.duration - 30)} min</button>}
+                {matchMyFreeTime && <button type="button" className="chip" onClick={() => setMatchMyFreeTime(false)}>Ignore my free time</button>}
               </div>
-              {closestOptions.map(({ room, status, score }) => (
-                <div key={room.id} style={{ background: "rgba(255,255,255,0.06)", borderRadius: 12, padding: 10, fontSize: 12, color: "#CFC7EC" }}>
-                  <b>{room.name}</b> — {score}% match, {status.free ? `free for ${fmtMin(status.freeFor)}` : status.closed ? `closed until ${status.busyUntil}` : `busy until ${status.busyUntil}`}, {room.walk}
-                </div>
-              ))}
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {prefs.location !== "Anywhere" && (
-                  <button onClick={() => setPrefs((p) => ({ ...p, location: "Anywhere" }))} style={{ background: "#C4B5FD", color: "#07060C", border: "none", borderRadius: 999, padding: "6px 12px", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>Expand location</button>
-                )}
-                {prefs.vibe && (
-                  <button onClick={() => setPrefs((p) => ({ ...p, vibe: null }))} style={{ background: "#C4B5FD", color: "#07060C", border: "none", borderRadius: 999, padding: "6px 12px", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>Remove vibe filter</button>
-                )}
-                {prefs.duration > 30 && (
-                  <button onClick={() => setPrefs((p) => ({ ...p, duration: Math.max(30, p.duration - 30) }))} style={{ background: "#C4B5FD", color: "#07060C", border: "none", borderRadius: 999, padding: "6px 12px", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>
-                    <RefreshCw size={10} style={{ marginRight: 4, verticalAlign: -1 }} />Allow {Math.max(30, prefs.duration - 30)} min
-                  </button>
-                )}
-                {matchMyFreeTime && (
-                  <button onClick={() => setMatchMyFreeTime(false)} style={{ background: "#C4B5FD", color: "#07060C", border: "none", borderRadius: 999, padding: "6px 12px", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}>Ignore my free time</button>
-                )}
-              </div>
-            </div>
+            </section>
           )}
+
+          <div className="gx-stack-sm">
+            <div className="sec">Walking from</div>
+            <WhereAmI places={places} location={you} onSet={setYou} onClear={() => setYou(null)} />
+          </div>
 
           {alternatives.length > 0 && (
-            <div>
-              <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}>OTHER GOOD OPTIONS</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="gx-stack-sm">
+              <div className="sec">Next best</div>
+              <div className="rows">
                 {alternatives.map(({ room, status, score }) => (
-                  <div key={room.id} style={{ background: "rgba(255,255,255,0.035)", borderRadius: 12, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>{room.name}</div>
-                      <div style={{ fontSize: 11, color: "#857DA8" }}>{status.free ? `free ${fmtMin(status.freeFor)}` : status.closed ? `closed till ${status.busyUntil}` : `busy till ${status.busyUntil}`} · {room.walk}</div>
-                    </div>
-                    <Pill tone="lime">{score}%</Pill>
-                  </div>
+                  <RoomRow key={room.id} room={room} status={status} prefs={prefs} booking={booking} onBook={handleBook} hasActiveBooking={!!booking} score={score} onShowMap={showOnMap} />
                 ))}
               </div>
             </div>
           )}
 
-          {restOfList.length > 0 && (
-            <div className="gs-room-grid" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace", gridColumn: "1 / -1" }}>ALL ROOMS</div>
-              {restOfList.map(({ room, status, score }) => (
-                <RoomCard key={room.id} room={room} status={status} prefs={prefs} booking={booking} onBook={handleBook} hasActiveBooking={!!booking} scoreBadge={score} />
-              ))}
+          {moreRooms.length > 0 && (
+            <div className="gx-stack-sm">
+              <div className="sec">More rooms</div>
+              <div className="rows">
+                {moreRooms.map(({ room, status, score }) => (
+                  <RoomRow key={room.id} room={room} status={status} prefs={prefs} booking={booking} onBook={handleBook} hasActiveBooking={!!booking} score={score} onShowMap={showOnMap} />
+                ))}
+              </div>
             </div>
           )}
+
+          <GhostSlotInfo />
         </div>
       )}
 
       {view === "map" && (
-        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="gx-stack gx-rise">
           <WhereAmI compact places={places} location={you} onSet={setYou} onClear={() => setYou(null)} />
           <CampusMap
             rooms={roomsWithStatus}
@@ -1488,15 +1413,15 @@ export default function GhostSlot() {
       )}
 
       {view === "timetable" && (
-        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={() => setTtSubTab("mine")} style={{ flex: 1, background: ttSubTab === "mine" ? "#C4B5FD" : "#120F1E", color: ttSubTab === "mine" ? "#0A0812" : "#A39CC4", border: "none", borderRadius: 12, padding: "9px 0", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>{role === "faculty" ? "My teaching" : "My timetable"}</button>
-            <button onClick={() => setTtSubTab("rooms")} style={{ flex: 1, background: ttSubTab === "rooms" ? "#C4B5FD" : "#120F1E", color: ttSubTab === "rooms" ? "#0A0812" : "#A39CC4", border: "none", borderRadius: 12, padding: "9px 0", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>Room timetables</button>
+        <div className="gx-stack gx-rise">
+          <div className="seg" role="tablist" aria-label="Timetables">
+            <button type="button" role="tab" aria-selected={ttSubTab === "mine"} onClick={() => setTtSubTab("mine")}>{role === "faculty" ? "My teaching" : "My timetable"}</button>
+            <button type="button" role="tab" aria-selected={ttSubTab === "rooms"} onClick={() => setTtSubTab("rooms")}>Room timetables</button>
           </div>
 
           {ttSubTab === "mine" && (
             <>
-              <div style={{ fontSize: 12.5, color: "#A39CC4" }}>{role === "faculty" ? "The classes you teach. GhostSlot warns you when an extra class would clash." : "Feed it your classes so it stops guessing when you're actually free."}</div>
+              <p className="small muted" style={{ margin: 0 }}>{role === "faculty" ? "The classes you teach. GhostSlot warns you when an extra class would clash." : "Feed it your classes so it stops guessing when you're actually free."}</p>
               <CsvImport
                 label={role === "faculty" ? "Bulk import your teaching timetable" : "Bulk import your timetable"}
                 hint="CSV columns: day, start, end, subject. Times as HH:MM, 24-hour."
@@ -1504,28 +1429,32 @@ export default function GhostSlot() {
                 onTemplate={() => downloadTemplate("mine")}
                 summary={myCsvSummary}
               />
-              <div style={{ textAlign: "center", fontSize: 10.5, color: "#4E4670" }}>— or add one manually —</div>
+              <div className="or">or add one by hand</div>
               <SlotForm day={day} onAdd={addMySlot} roomOptions={null} existingSlotsFor={() => mySlots} />
-              <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace" }}>{day.toUpperCase()}'S CLASSES</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {mySlots.filter((s) => s.day === day).sort((a, b) => toMin(a.start) - toMin(b.start)).map((s) => (
-                  <div key={s.id} style={{ background: "rgba(255,255,255,0.035)", borderRadius: 12, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div><div style={{ fontSize: 13, fontWeight: 600 }}>{s.subject}</div><div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace" }}>{s.start}–{s.end}</div></div>
-                    <button onClick={() => removeMySlot(s.id)} style={{ background: "none", border: "none", cursor: "pointer" }}><Trash2 size={14} color="#857DA8" /></button>
-                  </div>
-                ))}
-                {mySlots.filter((s) => s.day === day).length === 0 && <div style={{ fontSize: 12.5, color: "#857DA8" }}>No classes logged for {day}. Free bird.</div>}
+              <div className="gx-stack-sm">
+                <div className="sec"><b>{day}</b> classes</div>
+                <div className="rows">
+                  {mySlots.filter((s) => s.day === day).sort((a, b) => toMin(a.start) - toMin(b.start)).map((s) => (
+                    <div key={s.id} className="row-static">
+                      <div style={{ minWidth: 0 }}><div className="row-title">{s.subject}</div><div className="mono">{s.start}–{s.end}</div></div>
+                      <button type="button" className="icon-btn" onClick={() => removeMySlot(s.id)} aria-label={`Remove ${s.subject} ${s.start}`}><Trash2 size={15} /></button>
+                    </div>
+                  ))}
+                </div>
+                {mySlots.filter((s) => s.day === day).length === 0 && <p className="small faint" style={{ margin: 0 }}>No classes logged for {day}. Free bird.</p>}
               </div>
-              <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace", marginTop: 4 }}>YOUR FREE WINDOWS</div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {myFreeWindows.length ? myFreeWindows.map(([s, e], i) => <Pill key={i} tone="lime">{toHHMM(s)}–{toHHMM(e)}</Pill>) : <span style={{ fontSize: 12.5, color: "#857DA8" }}>Booked solid. Rough day.</span>}
+              <div className="gx-stack-sm">
+                <div className="sec">Your free windows</div>
+                <div className="windows">
+                  {myFreeWindows.length ? myFreeWindows.map(([s, e], i) => <span key={i} className="window-pill">{toHHMM(s)}–{toHHMM(e)}</span>) : <span className="small faint">Booked solid. Rough day.</span>}
+                </div>
               </div>
             </>
           )}
 
           {ttSubTab === "rooms" && (
             <>
-              <div style={{ fontSize: 12.5, color: "#A39CC4" }}>Log what a room's booked for and GhostSlot figures out the rest.</div>
+              <p className="small muted" style={{ margin: 0 }}>Log what a room's booked for and GhostSlot figures out the rest.</p>
               <CsvImport
                 label="Bulk import room timetables"
                 hint="CSV columns: room, day, start, end, subject. Room = exact room ID or name, e.g. A2-104."
@@ -1533,22 +1462,26 @@ export default function GhostSlot() {
                 onTemplate={() => downloadTemplate("rooms")}
                 summary={roomCsvSummary}
               />
-              <div style={{ textAlign: "center", fontSize: 10.5, color: "#4E4670" }}>— or add one manually —</div>
+              <div className="or">or add one by hand</div>
               <SlotForm day={day} onAdd={addRoomSlot} roomOptions={TIMETABLE_ROOMS} existingSlotsFor={(roomId) => roomSlots[roomId] || []} />
-              {TIMETABLE_ROOMS.map((r) => (
-                <div key={r.id}>
-                  <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace", marginTop: 6, marginBottom: 4 }}>{r.name.toUpperCase()} · {day.toUpperCase()}</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    {(roomSlots[r.id] || []).filter((s) => s.day === day).sort((a, b) => toMin(a.start) - toMin(b.start)).map((s) => (
-                      <div key={s.id} style={{ background: "rgba(255,255,255,0.035)", borderRadius: 12, padding: "9px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <div><div style={{ fontSize: 12.5, fontWeight: 600 }}>{s.subject}</div><div style={{ fontSize: 11, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace" }}>{s.start}–{s.end}</div></div>
-                        <button onClick={() => removeRoomSlot(r.id, s.id)} style={{ background: "none", border: "none", cursor: "pointer" }}><Trash2 size={13} color="#857DA8" /></button>
+              {TIMETABLE_ROOMS.map((r) => {
+                const list = (roomSlots[r.id] || []).filter((s) => s.day === day).sort((a, b) => toMin(a.start) - toMin(b.start));
+                return (
+                  <div key={r.id} className="gx-stack-sm">
+                    <div className="sec"><b>{r.name}</b> {day}</div>
+                    {list.length > 0 ? (
+                      <div className="rows">
+                        {list.map((s) => (
+                          <div key={s.id} className="row-static">
+                            <div style={{ minWidth: 0 }}><div className="row-title" style={{ fontSize: 14 }}>{s.subject}</div><div className="mono">{s.start}–{s.end}</div></div>
+                            <button type="button" className="icon-btn" onClick={() => removeRoomSlot(r.id, s.id)} aria-label={`Remove ${s.subject} ${s.start} from ${r.name}`}><Trash2 size={14} /></button>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                    {(roomSlots[r.id] || []).filter((s) => s.day === day).length === 0 && <div style={{ fontSize: 12, color: "#4E4670" }}>nothing booked — open all {day}</div>}
+                    ) : <p className="small faint" style={{ margin: 0 }}>Nothing booked. Open all {day}.</p>}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </>
           )}
         </div>
@@ -1561,90 +1494,79 @@ export default function GhostSlot() {
       )}
 
       {view === "profile" && (
-        <div style={{ padding: "0 18px", display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div>
-              <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17 }}>{currentUser.name}</div>
-              <div style={{ fontSize: 11.5, color: "#857DA8", fontFamily: "'JetBrains Mono', monospace" }}>{currentUser.roll} · {ROLE_META[currentUser.role]?.label || "Student"}{currentUser.department ? ` · ${currentUser.department}` : ""}</div>
-              <div style={{ fontSize: 11.5, color: "#A39CC4", marginTop: 3 }}>{ROLE_META[currentUser.role]?.can}</div>
+        <div className="gx-stack gx-rise">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="kick">{ROLE_META[currentUser.role]?.label || "Student"}{currentUser.isDemo ? " · demo account" : ""}</div>
+              <h3 className="big-name" style={{ marginTop: 8 }}>{currentUser.name}</h3>
+              <div className="mono small muted" style={{ marginTop: 8 }}>{currentUser.roll}{currentUser.department ? ` · ${currentUser.department}` : ""}</div>
+              <p className="small faint" style={{ margin: "6px 0 0" }}>{ROLE_META[currentUser.role]?.can}</p>
             </div>
-            <button onClick={() => handleLogout()} style={{ background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.08)", borderRadius: 10, padding: "8px 10px", display: "flex", alignItems: "center", gap: 5, color: "#FF8B8B", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
-              <LogOut size={13} /> logout
-            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleLogout()}><LogOut size={13} /> Log out</button>
           </div>
           {role === "faculty" && (
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <div className="stats">
               {[[currentUser.department || "—", "department"], [mySlots.length, "classes a week on your timetable"], [extraBooked, "extra classes booked this session"]].map(([v, l]) => (
-                <div key={l} style={{ flex: "1 1 120px", background: "rgba(255,255,255,0.035)", borderRadius: 14, padding: 12, border: "1px solid rgba(196,181,253,0.07)" }}>
-                  <div style={{ fontSize: 20, fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif" }}>{v}</div>
-                  <div style={{ fontSize: 11, color: "#A39CC4" }}>{l}</div>
-                </div>
+                <div key={l}><b>{v}</b><span>{l}</span></div>
               ))}
             </div>
           )}
           {isStudent && (
-            <div style={{ display: "flex", gap: 10 }}>
-              <div style={{ flex: 1, background: "rgba(255,255,255,0.035)", borderRadius: 14, padding: 12, border: "1px solid rgba(196,181,253,0.07)" }}>
-                <div style={{ fontSize: 20, fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif" }}>{mySlots.length}</div>
-                <div style={{ fontSize: 11, color: "#A39CC4" }}>classes a week on your timetable</div>
-              </div>
-              <div style={{ flex: 1, background: "rgba(255,255,255,0.035)", borderRadius: 14, padding: 12, border: "1px solid rgba(196,181,253,0.07)" }}>
-                <div style={{ fontSize: 20, fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif" }}>{myFreeWindows.length}</div>
-                <div style={{ fontSize: 11, color: "#A39CC4" }}>free windows on {day}</div>
-              </div>
+            <div className="stats">
+              <div><b>{mySlots.length}</b><span>classes a week on your timetable</span></div>
+              <div><b>{myFreeWindows.length}</b><span>free windows on {day}</span></div>
             </div>
           )}
 
-          {/* Security & privacy — what we hold about you, and the controls */}
-          <div style={{ background: "linear-gradient(180deg, #1B1732, #100D1B)", border: "1px solid rgba(196,181,253,0.09)", borderRadius: 18, padding: 16, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 1px 0 rgba(196,181,253,.04) inset" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ width: 36, height: 36, borderRadius: 12, background: "linear-gradient(180deg, #F1ECFF, #A78BFA)", display: "flex", alignItems: "center", justifyContent: "center" }}><ShieldCheck size={18} color="#0A0812" /></div>
-              <div>
-                <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15 }}>Security &amp; privacy</div>
-                <div style={{ fontSize: 11.5, color: "#A39CC4" }}>What GhostSlot holds about you, and your controls.</div>
+          {/* Security & privacy: what we hold about you, and the controls */}
+          <div className="gx-stack-sm">
+            <div className="sec">Security &amp; privacy</div>
+            <div className="rows">
+              <div className="row-static" style={{ alignItems: "flex-start" }}>
+                <div style={{ minWidth: 0 }}>
+                  <div className="row-title" style={{ display: "flex", alignItems: "center", gap: 8 }}><ShieldCheck size={15} /> {currentUser.isMinor ? "Guardian approved" : "18+ verified"}</div>
+                  {currentUser.isMinor && currentUser.guardian && <div className="small muted" style={{ marginTop: 4 }}>by {currentUser.guardian.relation.toLowerCase()} {currentUser.guardian.name}{currentUser.guardian.consentAt ? ` · ${new Date(currentUser.guardian.consentAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}` : ""}. They can withdraw it from their link.</div>}
+                  {!currentUser.isMinor && <div className="small muted" style={{ marginTop: 4 }}>at signup{currentUser.ageCheckedAt ? ` · ${new Date(currentUser.ageCheckedAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}` : ""}. Birth date not stored.</div>}
+                </div>
+              </div>
+              <div className="row-static" style={{ alignItems: "flex-start" }}>
+                <div style={{ minWidth: 0 }}>
+                  <div className="row-title" style={{ display: "flex", alignItems: "center", gap: 8 }}><MonitorSmartphone size={15} /> {currentUser.activeSessions || 1} active session{(currentUser.activeSessions || 1) === 1 ? "" : "s"}</div>
+                  <div className="small muted" style={{ marginTop: 4 }}>Secure httpOnly cookie, ends after 7 days.</div>
+                </div>
               </div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-              <div style={{ background: "rgba(61,220,151,0.08)", border: "1px solid rgba(61,220,151,0.22)", borderRadius: 12, padding: "10px 12px" }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: "#3DDC97", display: "flex", alignItems: "center", gap: 5 }}><CheckCircle2 size={13} /> {currentUser.isMinor ? "Guardian approved" : "18+ verified"}</div>
-                {currentUser.isMinor && currentUser.guardian && <div style={{ fontSize: 11, color: "#A39CC4", marginTop: 3 }}>by {currentUser.guardian.relation.toLowerCase()} {currentUser.guardian.name}{currentUser.guardian.consentAt ? ` · ${new Date(currentUser.guardian.consentAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}` : ""}. They can withdraw it from their link.</div>}
-                {!currentUser.isMinor && <div style={{ fontSize: 11, color: "#A39CC4", marginTop: 3 }}>at signup{currentUser.ageCheckedAt ? ` · ${new Date(currentUser.ageCheckedAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}` : ""}. Birth date not stored.</div>}
-              </div>
-              <div style={{ background: "rgba(196,181,253,0.03)", border: "1px solid rgba(196,181,253,0.07)", borderRadius: 12, padding: "10px 12px" }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700, display: "flex", alignItems: "center", gap: 5 }}><MonitorSmartphone size={13} /> {currentUser.activeSessions || 1} active session{(currentUser.activeSessions || 1) === 1 ? "" : "s"}</div>
-                <div style={{ fontSize: 11, color: "#A39CC4", marginTop: 3 }}>Secure httpOnly cookie, ends after 7 days.</div>
-              </div>
+            <div className="wrap" style={{ gap: 8, marginTop: 4 }}>
+              {!currentUser.isDemo && <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleLogout(true)}><LogOut size={13} /> Sign out everywhere</button>}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowPrivacy(true)}><Info size={13} /> Privacy notice</button>
+              {!currentUser.isDemo && <button type="button" className="btn btn-danger-ghost btn-sm" aria-expanded={deleteOpen} onClick={() => { setDeleteOpen((o) => !o); setDeleteErr(""); }}><Trash2 size={13} /> Delete my account</button>}
             </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {!currentUser.isDemo && <button onClick={() => handleLogout(true)} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid #322A50", color: "#F4F1FF", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}><LogOut size={13} /> Sign out everywhere</button>}
-              <button onClick={() => setShowPrivacy(true)} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid #322A50", color: "#F4F1FF", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}><Info size={13} /> Privacy notice</button>
-              {!currentUser.isDemo && <button onClick={() => { setDeleteOpen((o) => !o); setDeleteErr(""); }} style={{ background: "rgba(255,107,107,0.08)", border: "1px solid rgba(255,107,107,0.25)", color: "#FF8B8B", borderRadius: 10, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}><Trash2 size={13} /> Delete my account</button>}
-            </div>
-            {currentUser.isDemo && <div style={{ fontSize: 11.5, color: "#A39CC4" }}>This is a shared judges' demo account, so <i>Sign out everywhere</i> and <i>Delete my account</i> are switched off. Sign up to try them.</div>}
+            {currentUser.isDemo && <p className="small muted" style={{ margin: 0 }}>This is a shared judges' demo account, so <i>Sign out everywhere</i> and <i>Delete my account</i> are switched off. Sign up to try them.</p>}
             {deleteOpen && !currentUser.isDemo && (
-              <div style={{ background: "rgba(255,107,107,0.06)", border: "1px solid rgba(255,107,107,0.2)", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ fontSize: 12.5, color: "#CFC7EC" }}>This permanently deletes your account and signs you out on every device. Enter your password to confirm.</div>
-                <input type="password" autoComplete="current-password" value={deletePw} onChange={(e) => setDeletePw(e.target.value)} placeholder="password" maxLength={128} style={{ background: "rgba(0,0,0,0.32)", border: "1px solid #322A50", borderRadius: 10, padding: "9px 10px", color: "#F4F1FF", fontSize: 13, outline: "none" }} />
-                {deleteErr && <div role="alert" style={{ fontSize: 12, color: "#FF8B8B" }}>{deleteErr}</div>}
-                <button onClick={deleteAccount} disabled={!deletePw} style={{ background: "#FF6B6B", color: "#0A0812", border: "none", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, fontWeight: 700, cursor: deletePw ? "pointer" : "not-allowed", opacity: deletePw ? 1 : 0.5 }}>Delete permanently</button>
+              <div className="note note-err" style={{ flexDirection: "column", alignItems: "stretch", gap: 10 }}>
+                <span>This permanently deletes your account and signs you out on every device. Enter your password to confirm.</span>
+                <input className="input input-sm" type="password" autoComplete="current-password" value={deletePw} onChange={(e) => setDeletePw(e.target.value)} placeholder="Password" aria-label="Password" maxLength={128} />
+                {deleteErr && <div role="alert" className="err-text">{deleteErr}</div>}
+                <button type="button" className="btn btn-danger btn-sm" onClick={deleteAccount} disabled={!deletePw}>Delete permanently</button>
               </div>
             )}
           </div>
         </div>
       )}
 
-      </div>{/* end gs-tab-wrap */}
+      </div>
       </Suspense>
       </ErrorBoundary>
 
-          </div>{/* end gx-scroll */}
+          </div>
         </section>
       </main>
 
       {toast && (
         <div className="gx-toast" role="status">
-          <span style={{ flex: 1 }}>{toast}</span>
-          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss"><X size={14} color="#0A0812" /></button>
+          <i aria-hidden="true" />
+          <span>{toast}</span>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss"><X size={14} /></button>
         </div>
       )}
 

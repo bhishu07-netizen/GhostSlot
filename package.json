@@ -10,7 +10,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server/index.js",
-    "test": "npm --prefix server test",
+    "test": "npm --prefix server test && npm run test:scene",
+    "test:scene": "node --test src/campus3d/scene.test.js",
     "audit": "npm audit --omit=dev && npm --prefix server audit --omit=dev"
   },
   "dependencies": {

@@ -6,7 +6,7 @@ GhostSlot does one job: it shows which classrooms, labs, lecture halls and libra
 **empty right now** (no class timetabled, nobody has booked it), how long they stay empty,
 and lets you book one. That's it. No Wi-Fi sensing, no cameras, no crowd monitoring.
 
-**Look (v0.7, Dec 2026):** one screen on laptops. A code-drawn WebGL ghost on the left (its mint orbiting dots are the rooms free right now), a live readout of free rooms, best pick, your booking timer and the clock, and a glass workspace on the right with pill navigation. Phones get the same pieces stacked.
+**Look (Dec 2026, "Campus after dark"):** one screen on laptops. The hero is the product: a real 3D campus drawn in code with Canvas 2D (`src/campus3d/`, no WebGL, no 3D library). The five blocks stand on a night grid; every room in the app is a real window, glowing lantern amber while it is free right now, pulsing white when it is your booking, and the best pick gets a beacon while a small ghost drifts toward it. Drag to turn the campus. A slim live readout sits under a two-tone headline, and one frosted glass dock on the right holds the app, with minimal pill navigation on top. Phones get the scene as a band on top, the dock below and a bottom tab bar.
 
 **Who it's for**
 

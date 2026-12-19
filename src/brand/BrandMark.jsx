@@ -1,37 +1,26 @@
 import React from "react";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GhostSlot logo: ONE place to change it. The official mark (ghost with the
-// calendar + location badge) lives in public/brand/. Every screen (login,
-// sidebar, top bar, CampusAI) uses these two components.
+// GhostSlot mark: a small monochrome ghost drawn inline (no image request).
+// The app icon / favicons / manifest icons stay the PNGs in public/brand/.
 // ─────────────────────────────────────────────────────────────────────────────
 export const LOGO_SRC = "/brand/logo-192.png";
 
-// Brand colours taken from the logo: lavender-white strokes, electric violet.
-export const BRAND = {
-  violet: "#8B5CF6",
-  lavender: "#C4B5FD",
-  ink: "#F4F1FF",
-  glow: "rgba(139,92,246,0.45)",
-};
-
-export function BrandMark({ size = 34, glow = false }) {
+export function GhostMark({ size = 24, title }) {
   return (
-    <div style={{
-      width: size, height: size, borderRadius: Math.round(size * 0.28), flexShrink: 0, overflow: "hidden",
-      background: "#000", border: "1px solid rgba(196,181,253,0.16)",
-      boxShadow: glow ? `0 0 56px ${BRAND.glow}, 0 0 0 1px rgba(139,92,246,0.25)` : `0 0 18px rgba(139,92,246,0.22)`,
-    }}>
-      <img src={LOGO_SRC} alt="GhostSlot logo" width={size} height={size} draggable={false}
-        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-    </div>
+    <svg width={size} height={size} viewBox="0 0 24 24" role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+      <path fill="currentColor" d="M12 2.6c-4.2 0-7.3 3.1-7.3 7.3v10.6c0 .5.6.8 1 .5l1.9-1.4 2 1.5c.3.2.6.2.9 0l1.5-1.2 1.5 1.2c.3.2.6.2.9 0l2-1.5 1.9 1.4c.4.3 1 0 1-.5V9.9c0-4.2-3.1-7.3-7.3-7.3Z" />
+      <ellipse cx="9.4" cy="10.2" rx="1.25" ry="1.6" fill="#07090D" />
+      <ellipse cx="14.6" cy="10.2" rx="1.25" ry="1.6" fill="#07090D" />
+    </svg>
   );
 }
 
-export function Wordmark({ size = 20 }) {
-  return (
-    <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: size, letterSpacing: "-0.02em", color: BRAND.ink }}>
-      Ghost<span style={{ color: "#A78BFA", textShadow: `0 0 18px ${BRAND.glow}` }}>Slot</span>
-    </div>
-  );
+// Kept for older imports: the mark on its own.
+export function BrandMark({ size = 28 }) {
+  return <GhostMark size={size} />;
+}
+
+export function Wordmark({ size = 18 }) {
+  return <span style={{ font: `600 ${size}px/1 var(--display)`, letterSpacing: "-0.035em", color: "var(--ink)" }}>GhostSlot</span>;
 }

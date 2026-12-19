@@ -5,8 +5,6 @@ import React, { useMemo, useRef, useState } from "react";
 import { LocateFixed, MapPin, X, Loader2, ChevronDown } from "lucide-react";
 import { readGps, fitGeo, loadAnchors, onCampus, nearestPlace } from "./location";
 
-const C = { card: "#120F1E", line: "rgba(196,181,253,0.14)", text: "#F4F1FF", sub: "#A39CC4", muted: "#857DA8", violet: "#8B5CF6", lav: "#C4B5FD", warn: "#F5B544" };
-
 function ago(at) {
   const m = Math.round((Date.now() - at) / 60000);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
@@ -60,35 +58,37 @@ export default function WhereAmI({ places, location, onSet, onClear, compact = f
   }
 
   return (
-    <div style={{ background: `linear-gradient(135deg, rgba(139,92,246,0.14), rgba(18,15,30,0.9) 55%)`, border: `1px solid ${location ? "rgba(139,92,246,0.45)" : C.line}`, borderRadius: 16, padding: compact ? 10 : 12, display: "flex", flexDirection: "column", gap: 8 }}>
+    <div className={`where${location ? " set" : ""}`}>
       {location ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ width: 30, height: 30, borderRadius: 10, background: "rgba(139,92,246,0.22)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "0 0 16px rgba(139,92,246,0.45)" }}>
-            <MapPin size={15} color={C.lav} />
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>You're {location.label.startsWith("near") ? location.label : `at ${location.label}`}</div>
-            <div style={{ fontSize: 11, color: C.muted }}>{SOURCE[location.source] || "set"} · {ago(location.at)} · walking times are from here</div>
+        <div className="where-row">
+          <span className="where-ic" aria-hidden="true"><MapPin size={15} /></span>
+          <div className="where-text">
+            <div className="where-title">You're {location.label.startsWith("near") ? location.label : `at ${location.label}`}</div>
+            <div className="where-sub">{SOURCE[location.source] || "set"} · {ago(location.at)} · walking times start here</div>
           </div>
-          <button onClick={() => setPicking((p) => !p)} style={chip()}>Change</button>
-          <button onClick={() => { onClear(); setMsg(null); }} aria-label="Clear my location" style={{ ...chip(), padding: 6 }}><X size={13} /></button>
+          <div className="where-actions">
+            <button type="button" className="btn btn-ghost btn-xs" aria-expanded={picking} onClick={() => setPicking((p) => !p)}>Change</button>
+            <button type="button" className="btn btn-ghost btn-xs" onClick={() => { onClear(); setMsg(null); }} aria-label="Clear my location" style={{ padding: 6 }}><X size={13} /></button>
+          </div>
         </div>
       ) : (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Where are you?</div>
-            <div style={{ fontSize: 11, color: C.muted }}>Get the closest best room by real walking time.</div>
+        <div className="where-row">
+          <span className="where-ic" aria-hidden="true"><LocateFixed size={15} /></span>
+          <div className="where-text">
+            <div className="where-title">Where are you?</div>
+            <div className="where-sub">{compact ? "For walking times and routes." : "Get the closest room by real walking time."}</div>
           </div>
-          <button onClick={useGps} disabled={busy} style={{ ...chip(true), opacity: busy ? 0.7 : 1 }}>
-            {busy ? <Loader2 size={13} className="gs-spin" /> : <LocateFixed size={13} />} {busy ? "Locating…" : "Use my location"}
-          </button>
-          <button onClick={() => setPicking((p) => !p)} style={chip()}>Pick place <ChevronDown size={12} /></button>
+          <div className="where-actions">
+            <button type="button" className="btn btn-light btn-xs" onClick={useGps} disabled={busy}>
+              {busy ? <Loader2 size={12} className="gs-spin" /> : <LocateFixed size={12} />} {busy ? "Locating…" : "Use GPS"}
+            </button>
+            <button type="button" className="btn btn-ghost btn-xs" aria-expanded={picking} onClick={() => setPicking((p) => !p)}>Pick <ChevronDown size={12} /></button>
+          </div>
         </div>
       )}
 
       {picking && (
-        <select autoFocus defaultValue="" onChange={(e) => pick(e.target.value)} aria-label="Pick where you are"
-          style={{ width: "100%", background: "rgba(0,0,0,0.32)", color: C.text, border: `1px solid ${C.line}`, borderRadius: 10, padding: "9px 10px", fontSize: 13 }}>
+        <select className="select" autoFocus defaultValue="" onChange={(e) => pick(e.target.value)} aria-label="Pick where you are">
           <option value="" disabled>I'm at…</option>
           {groups.map(([g, ps]) => (
             <optgroup key={g} label={g}>
@@ -98,13 +98,7 @@ export default function WhereAmI({ places, location, onSet, onClear, compact = f
         </select>
       )}
 
-      {msg && <div role="status" style={{ fontSize: 11.5, color: msg.tone === "warn" ? C.warn : C.sub, lineHeight: 1.45 }}>{msg.text}</div>}
+      {msg && <div role="status" className="where-msg">{msg.text}</div>}
     </div>
   );
-}
-
-function chip(primary = false) {
-  return primary
-    ? { background: "linear-gradient(180deg, #C4B5FD, #8B5CF6)", color: "#0A0812", border: "none", borderRadius: 10, padding: "8px 12px", fontWeight: 700, fontSize: 12.5, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, boxShadow: "0 0 18px rgba(139,92,246,0.4)", whiteSpace: "nowrap" }
-    : { background: "rgba(196,181,253,0.06)", color: "#E9E3FF", border: "1px solid rgba(196,181,253,0.16)", borderRadius: 10, padding: "7px 10px", fontWeight: 600, fontSize: 12, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" };
 }

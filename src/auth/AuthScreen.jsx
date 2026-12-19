@@ -1,28 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   User as UserIcon, Contact2, Lock, Eye, EyeOff, ShieldCheck, CalendarDays, ServerCog,
-  EyeOff as NoEye, Scale, CheckCircle2, ArrowLeft, ArrowRight, LockKeyhole, Loader2, Building2,
+  EyeOff as NoEye, Scale, CheckCircle2, Check, ArrowLeft, ArrowRight, LockKeyhole, Loader2, Building2, Copy, Send,
 } from "lucide-react";
 import { ROLE_META, ROLE_ORDER } from "./roles";
 import { api } from "../api";
-import { BrandMark, Wordmark } from "../brand/BrandMark";
+import { GhostMark } from "../brand/BrandMark";
 import PrivacyNotice from "./PrivacyNotice";
-
-// ── SkillTwin palette ───────────────────────────────────────────────────────
-const C = {
-  bg: "#050409", card: "rgba(255,255,255,0.04)", raised: "rgba(255,255,255,0.07)", line: "rgba(196,181,253,0.07)", line2: "#322A50",
-  text: "#F4F1FF", sub: "#A39CC4", muted: "#6A6390", silver: "#C4B5FD", ink: "#0A0812",
-  green: "#3DDC97", amber: "#F5B544", red: "#FF8B8B",
-};
-const silverBtn = {
-  background: "linear-gradient(180deg, #F1ECFF, #A78BFA)", color: C.ink, border: "none", borderRadius: 12,
-  padding: "12px 14px", fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif", fontSize: 14.5, cursor: "pointer",
-  boxShadow: "0 1px 0 rgba(255,255,255,.5) inset, 0 6px 18px rgba(0,0,0,.35)",
-  display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-};
-const ghostBtn = { background: C.raised, color: C.text, border: `1px solid ${C.line2}`, borderRadius: 12, padding: "12px 14px", fontWeight: 600, fontSize: 13.5, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 };
-const inputStyle = { width: "100%", background: "rgba(0,0,0,0.32)", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "12px 12px 12px 36px", color: C.text, fontSize: 13.5, outline: "none" };
-const selectStyle = { flex: 1, minWidth: 0, background: "rgba(0,0,0,0.32)", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "12px 10px", color: C.text, fontSize: 13.5, outline: "none", appearance: "auto" };
 
 // Same rules the server enforces (server/security.js) — checked here only
 // to give instant feedback; the server is the authority.
@@ -45,8 +29,8 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 function Field({ icon: Icon, children }) {
   return (
-    <div style={{ position: "relative" }}>
-      <Icon size={15} color={C.muted} style={{ position: "absolute", left: 12, top: 14, pointerEvents: "none" }} />
+    <div className="field">
+      <Icon size={16} aria-hidden="true" />
       {children}
     </div>
   );
@@ -54,29 +38,16 @@ function Field({ icon: Icon, children }) {
 
 function ErrorBox({ children }) {
   if (!children) return null;
-  return <div role="alert" style={{ fontSize: 12.5, color: C.red, background: "rgba(255,107,107,0.08)", border: "1px solid rgba(255,107,107,0.2)", borderRadius: 10, padding: "8px 10px" }}>{children}</div>;
+  return <div role="alert" className="note note-err">{children}</div>;
 }
 
 function Stepper({ step }) {
   const steps = ["You", "Age check", "Secure"];
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 16 }} aria-label={`Step ${step} of 3`}>
+    <div className="steps" aria-label={`Step ${step} of 3`}>
       {steps.map((s, i) => {
         const n = i + 1;
-        const done = n < step, active = n === step;
-        return (
-          <React.Fragment key={s}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-              <div style={{ width: 22, height: 22, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700,
-                background: active ? "linear-gradient(180deg, #F1ECFF, #A78BFA)" : done ? "rgba(61,220,151,0.14)" : C.raised,
-                color: active ? C.ink : done ? C.green : C.sub, border: active ? "none" : `1px solid ${done ? "rgba(61,220,151,0.35)" : C.line2}` }}>
-                {done ? "✓" : n}
-              </div>
-              <span style={{ fontSize: 11.5, fontWeight: 600, color: active ? C.text : C.sub }}>{s}</span>
-            </div>
-            {i < steps.length - 1 && <div style={{ flex: 1, height: 1, background: done ? "rgba(61,220,151,0.35)" : C.line2 }} />}
-          </React.Fragment>
-        );
+        return <div key={s} className={`step${n < step ? " done" : n === step ? " on" : ""}`}>{String(n).padStart(2, "0")} {s}</div>;
       })}
     </div>
   );
@@ -84,21 +55,18 @@ function Stepper({ step }) {
 
 function RolePicker({ role, setRole }) {
   return (
-    <div>
-      <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1.5, color: C.sub, marginBottom: 6 }}>I AM</div>
-      <div role="radiogroup" aria-label="Account type" style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 6 }}>
+    <div style={{ display: "grid", gap: 8 }}>
+      <div role="radiogroup" aria-label="Account type" className="seg">
         {ROLE_ORDER.map((id) => {
           const m = ROLE_META[id]; const Icon = m.icon; const on = role === id;
           return (
-            <button key={id} role="radio" aria-checked={on} onClick={() => setRole(id)}
-              style={{ background: on ? "rgba(196,181,253,0.09)" : C.card, border: `1px solid ${on ? "rgba(167,139,250,0.45)" : C.line}`, borderRadius: 12, padding: "10px 6px",
-                color: on ? C.text : C.sub, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 700 }}>
-              <Icon size={16} color={on ? C.silver : C.muted} />{m.label}
+            <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setRole(id)}>
+              <Icon size={15} aria-hidden="true" />{m.label}
             </button>
           );
         })}
       </div>
-      <div style={{ fontSize: 11, color: C.muted, marginTop: 6, textAlign: "center" }}>{ROLE_META[role].can}</div>
+      <div className="small faint" style={{ textAlign: "center" }}>{ROLE_META[role].can}</div>
     </div>
   );
 }
@@ -144,57 +112,47 @@ function AgeGate({ role, onVerified, onBlocked, onBack }) {
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ position: "relative", overflow: "hidden", background: "linear-gradient(180deg, #1B1732, #100D1B)", border: "1px solid rgba(196,181,253,0.10)", borderRadius: 18, padding: 16, boxShadow: "0 1px 0 rgba(196,181,253,.05) inset, 0 0 60px rgba(139,92,246,0.45)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 14, background: verified ? "rgba(61,220,151,0.14)" : "linear-gradient(180deg, #F1ECFF, #A78BFA)", border: verified ? "1px solid rgba(61,220,151,0.4)" : "none", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 250ms" }}>
-            {verified ? <CheckCircle2 size={22} color={C.green} /> : <ShieldCheck size={22} color={C.ink} />}
-          </div>
-          <div>
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17 }}>{verified ? (minor ? "Parent or guardian approval needed" : "Age verified") : "Quick age check"}</div>
-            <div style={{ fontSize: 12, color: C.sub, marginTop: 1 }}>{verified ? (minor ? "You're under 18, so a parent or guardian has to approve your account. You'll get a link to send them." : "You're good to go. Your birth date has already been discarded.") : "Your date of birth confirms you can make an account."}</div>
+    <div className="gx-stack-sm" style={{ gap: 16 }}>
+      <div className="verify-head">
+        <div className={`verify-ic${verified ? " ok" : ""}`}>{verified ? <CheckCircle2 size={22} /> : <ShieldCheck size={22} />}</div>
+        <div>
+          <b>{verified ? (minor ? "Parent or guardian approval needed" : "Age verified") : "Quick age check"}</b>
+          <span>{verified ? (minor ? "You're under 18, so a parent or guardian has to approve your account. You'll get a link to send them." : "You're good to go. Your birth date has already been discarded.") : "Your date of birth confirms you can make an account."}</span>
+        </div>
+      </div>
+
+      {!verified && (
+        <div style={{ display: "grid", gap: 8 }}>
+          <div className="kick" style={{ display: "flex", alignItems: "center", gap: 6 }}><CalendarDays size={12} /> Date of birth</div>
+          <div className="dob">
+            <select className="select" aria-label="Day of birth" value={d} onChange={(e) => setD(e.target.value)}>
+              <option value="">Day</option>
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+            <select className="select" aria-label="Month of birth" value={m} onChange={(e) => setM(e.target.value)}>
+              <option value="">Month</option>
+              {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+            </select>
+            <select className="select" aria-label="Year of birth" value={y} onChange={(e) => setY(e.target.value)}>
+              <option value="">Year</option>
+              {years.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
           </div>
         </div>
+      )}
 
-        {!verified && (
-          <>
-            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1.5, color: C.sub, marginBottom: 6, display: "flex", alignItems: "center", gap: 5 }}>
-              <CalendarDays size={12} /> DATE OF BIRTH
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <select aria-label="Day of birth" value={d} onChange={(e) => setD(e.target.value)} style={{ ...selectStyle, flex: 0.8 }}>
-                <option value="">Day</option>
-                {Array.from({ length: 31 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-              <select aria-label="Month of birth" value={m} onChange={(e) => setM(e.target.value)} style={{ ...selectStyle, flex: 1.4 }}>
-                <option value="">Month</option>
-                {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
-              </select>
-              <select aria-label="Year of birth" value={y} onChange={(e) => setY(e.target.value)} style={{ ...selectStyle, flex: 1 }}>
-                <option value="">Year</option>
-                {years.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </div>
-          </>
-        )}
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginTop: 12 }}>
-          {promises.map(({ icon: Icon, t, s }) => (
-            <div key={t} style={{ background: "rgba(196,181,253,0.03)", border: `1px solid ${C.line}`, borderRadius: 12, padding: "8px 8px" }}>
-              <Icon size={14} color={C.silver} />
-              <div style={{ fontSize: 11, fontWeight: 700, marginTop: 4, lineHeight: 1.25 }}>{t}</div>
-              <div style={{ fontSize: 10, color: C.sub, marginTop: 2, lineHeight: 1.3 }}>{s}</div>
-            </div>
-          ))}
-        </div>
+      <div className="promises">
+        {promises.map(({ icon: Icon, t, s }) => (
+          <div key={t}><Icon size={14} aria-hidden="true" /><b>{t}</b><span>{s}</span></div>
+        ))}
       </div>
 
       <ErrorBox>{error}</ErrorBox>
 
       {!verified && (
         <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={onBack} style={{ ...ghostBtn, flex: "0 0 auto", padding: "12px 14px" }} aria-label="Back"><ArrowLeft size={15} /></button>
-          <button onClick={verify} disabled={busy} style={{ ...silverBtn, flex: 1, opacity: busy ? 0.7 : 1 }}>
+          <button type="button" onClick={onBack} className="btn btn-ghost btn-icon" aria-label="Back"><ArrowLeft size={16} /></button>
+          <button type="button" onClick={verify} disabled={busy} className="btn btn-light" style={{ flex: 1 }}>
             {busy ? <Loader2 size={15} className="gs-spin" /> : <ShieldCheck size={15} />} Verify age
           </button>
         </div>
@@ -216,20 +174,19 @@ function GuardianPending({ pending, onDone }) {
     else copy();
   }
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ background: "linear-gradient(180deg, #1B1732, #100D1B)", border: "1px solid rgba(196,181,253,0.10)", borderRadius: 18, padding: 18 }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 18 }}>Almost there: ask a parent or guardian</div>
-        <div style={{ fontSize: 13, color: C.sub, lineHeight: 1.55, marginTop: 6 }}>
-          Send them this link. They'll see what GhostSlot stores, confirm they're your parent or guardian, and approve. Then log in with your roll number and password.
-        </div>
-        <div style={{ marginTop: 12, background: "rgba(0,0,0,0.32)", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "10px 12px", fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, wordBreak: "break-all", color: C.silver }}>{pending.link}</div>
-        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-          <button onClick={share} style={{ ...silverBtn, flex: 1, padding: "10px 12px", fontSize: 13.5 }}>Send to parent</button>
-          <button onClick={copy} style={{ ...ghostBtn, flex: 1, padding: "10px 12px" }}>{copied ? "Copied ✓" : "Copy link"}</button>
-        </div>
-        <div style={{ fontSize: 11, color: C.muted, marginTop: 10 }}>The link works until {until} IST. If nobody approves by then, your sign-up is deleted. Keep this link private: it's only for your parent or guardian.</div>
+    <div className="gx-stack-sm" style={{ gap: 14 }}>
+      <div>
+        <div className="kick">Almost there</div>
+        <h3 className="auth-title" style={{ fontSize: 24 }}>Ask a parent <span>or guardian.</span></h3>
+        <p className="auth-lede">Send them this link. They'll see what GhostSlot stores, confirm they're your parent or guardian, and approve. Then log in with your roll number and password.</p>
       </div>
-      <button onClick={onDone} style={ghostBtn}><ArrowLeft size={15} /> Back to login</button>
+      <div className="linkbox">{pending.link}</div>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="button" onClick={share} className="btn btn-amber" style={{ flex: 1 }}><Send size={14} /> Send to parent</button>
+        <button type="button" onClick={copy} className="btn btn-ghost" style={{ flex: 1 }}>{copied ? <><Check size={14} /> Copied</> : <><Copy size={14} /> Copy link</>}</button>
+      </div>
+      <p className="small faint" style={{ margin: 0 }}>The link works until {until} IST. If nobody approves by then, your sign-up is deleted. Keep this link private: it's only for your parent or guardian.</p>
+      <button type="button" onClick={onDone} className="btn btn-ghost"><ArrowLeft size={15} /> Back to login</button>
     </div>
   );
 }
@@ -237,21 +194,17 @@ function GuardianPending({ pending, onDone }) {
 function AgeBlocked({ until, onDone }) {
   const when = until ? new Date(until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) : null;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ background: "linear-gradient(180deg, #1B1732, #100D1B)", border: "1px solid rgba(196,181,253,0.10)", borderRadius: 18, padding: 18, textAlign: "center" }}>
-        <div style={{ width: 52, height: 52, borderRadius: 16, margin: "0 auto 10px", background: C.raised, border: `1px solid ${C.line2}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <LockKeyhole size={24} color={C.silver} />
-        </div>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 18 }}>We can't create an account for you yet</div>
-        <div style={{ fontSize: 13, color: C.sub, lineHeight: 1.55, marginTop: 8 }}>
-          Faculty accounts are for people aged <b style={{ color: C.text }}>18 and over</b>. If you're an under-18 <b style={{ color: C.text }}>student</b>, sign up as a Student: a parent or guardian approves your account, as India's Digital Personal Data Protection Act, 2023 requires.
-        </div>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 12, fontSize: 11.5, color: C.green, background: "rgba(61,220,151,0.10)", border: "1px solid rgba(61,220,151,0.25)", borderRadius: 999, padding: "5px 10px" }}>
-          <CheckCircle2 size={12} /> Nothing you entered was saved
-        </div>
-        {when && <div style={{ fontSize: 11, color: C.muted, marginTop: 10 }}>Sign-up is paused on this device until {when}.</div>}
+    <div className="gx-stack-sm" style={{ gap: 14 }}>
+      <div className="verify-head">
+        <div className="verify-ic"><LockKeyhole size={22} /></div>
+        <div><b>We can't create an account for you yet</b></div>
       </div>
-      <button onClick={onDone} style={ghostBtn}><ArrowLeft size={15} /> Back to login</button>
+      <p className="auth-lede" style={{ margin: 0 }}>
+        Faculty accounts are for people aged <b style={{ color: "var(--ink)" }}>18 and over</b>. If you're an under-18 <b style={{ color: "var(--ink)" }}>student</b>, sign up as a Student: a parent or guardian approves your account, as India's Digital Personal Data Protection Act, 2023 requires.
+      </p>
+      <span className="badge" style={{ alignSelf: "flex-start" }}><CheckCircle2 size={12} /> Nothing you entered was saved</span>
+      {when && <p className="small faint" style={{ margin: 0 }}>Sign-up is paused on this device until {when}.</p>}
+      <button type="button" onClick={onDone} className="btn btn-ghost"><ArrowLeft size={15} /> Back to login</button>
     </div>
   );
 }
@@ -270,31 +223,29 @@ const ABOUT_ROLES = [
   ["Faculty", "see their classes and find an empty room for an extra lecture"],
 ];
 function AboutGhostSlot() {
-  const h2 = { fontFamily: "'Space Grotesk', sans-serif", fontSize: 17, fontWeight: 700, color: C.text, margin: "0 0 8px" };
-  const p = { fontSize: 13.5, color: C.sub, lineHeight: 1.6, margin: 0 };
   return (
-    <section aria-labelledby="about-gs" style={{ maxWidth: 440, margin: "0 auto", padding: "8px 22px 48px", display: "flex", flexDirection: "column", gap: 22 }}>
+    <section aria-labelledby="about-gs" className="about">
       <div>
-        <h2 id="about-gs" style={h2}>What is GhostSlot?</h2>
-        <p style={p}>GhostSlot is a free campus app that shows which classrooms, labs and library pods are empty right now, going by the timetable, and books one for you. It runs in any phone or laptop browser.</p>
+        <h2 id="about-gs">What is GhostSlot?</h2>
+        <p>GhostSlot is a free campus app that shows which classrooms, labs and library pods are empty right now, going by the timetable, and books one for you. It runs in any phone or laptop browser.</p>
       </div>
       <div>
-        <h2 style={h2}>How it works</h2>
-        <ol style={{ ...p, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 8 }}>
-          {ABOUT_STEPS.map(([t, d]) => <li key={t}><b style={{ color: C.text }}>{t}.</b> {d}</li>)}
+        <h2>How it works</h2>
+        <ol>
+          {ABOUT_STEPS.map(([t, d]) => <li key={t}><b>{t}.</b> {d}</li>)}
         </ol>
       </div>
       <div>
-        <h2 style={h2}>Who it's for</h2>
-        <ul style={{ ...p, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
-          {ABOUT_ROLES.map(([t, d]) => <li key={t}><b style={{ color: C.text }}>{t}</b> {d}.</li>)}
+        <h2>Who it's for</h2>
+        <ul>
+          {ABOUT_ROLES.map(([t, d]) => <li key={t}><b>{t}</b> {d}.</li>)}
         </ul>
       </div>
       <div>
-        <h2 style={h2}>Where the data comes from</h2>
-        <p style={p}>Only the room timetables and GhostSlot bookings. A room is shown as empty when no class is timetabled in it and nobody has booked it. No cameras, no sensors, no tracking.</p>
+        <h2>Where the data comes from</h2>
+        <p>Only the room timetables and GhostSlot bookings. A room is shown as empty when no class is timetabled in it and nobody has booked it. No cameras, no sensors, no tracking.</p>
       </div>
-      <p style={{ ...p, fontSize: 12.5 }}>Made by Bhishu, Team COGNIX, at Chandigarh University.</p>
+      <p className="small faint">Made by Bhishu, Team COGNIX, at Chandigarh University.</p>
     </section>
   );
 }
@@ -390,132 +341,127 @@ export default function AuthScreen({ onAuthed, embedded = false }) {
 
   const blocked = mode === "signup" && blockedUntil;
 
-  return (
-    <div style={embedded ? { fontFamily: "'Inter', sans-serif", color: C.text } : { fontFamily: "'Inter', sans-serif", minHeight: "100vh", color: C.text, background: "radial-gradient(640px 420px at 50% 18%, rgba(190,196,212,.12), transparent 65%), #07060C" }}>
-      <style>{`
-        * { box-sizing: border-box; }
-        input::placeholder { color: #6A6390; }
-        select option { background: #100D1B; color: #F4F1FF; }
-        input:focus, select:focus { border-color: #857DA8 !important; box-shadow: 0 0 0 3px rgba(167,139,250,.10); }
-        @keyframes gs-spin { to { transform: rotate(360deg); } }
-        .gs-spin { animation: gs-spin 0.9s linear infinite; }
-      `}</style>
-      <div style={{ maxWidth: 440, margin: "0 auto", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: embedded ? 0 : "100vh", padding: embedded ? "22px 22px 28px" : "28px 22px" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24 }}>
-          {!embedded && <BrandMark size={64} glow />}
-          {embedded
-            ? <h2 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 24, letterSpacing: "-0.02em" }}>Sign in to GhostSlot</h2>
-            : <h1 style={{ margin: "12px 0 0", fontSize: "inherit", fontWeight: "inherit" }}><Wordmark size={28} /></h1>}
-          <p style={{ fontSize: 14, color: C.text, margin: "8px 0 0", textAlign: "center", fontWeight: 600 }}>Find a free room on campus in seconds.</p>
-          <div style={{ fontSize: 12.5, color: C.sub, marginTop: 4, textAlign: "center" }}>For CU students and faculty. Random uncles still need not apply.</div>
-          {config?.demo && (
-            <button type="button" onClick={tryDemo} disabled={busy} style={{ marginTop: 16, width: "100%", background: "transparent", color: C.text, border: "1px solid #A78BFA", borderRadius: 12, padding: "11px 14px", fontWeight: 700, fontSize: 14, cursor: busy ? "wait" : "pointer", fontFamily: "'Space Grotesk', sans-serif" }}>Try the demo, no signup</button>
+  const demoCred = config?.demos?.[role] || (role === "student" && config?.demo) ? (config.demos?.[role] || config.demo) : null;
+
+  const body = (
+    <div className="auth">
+      <div>
+        {!embedded && <div style={{ display: "flex", alignItems: "center", gap: 10, font: "600 18px/1 var(--display)", letterSpacing: "-0.035em", marginBottom: 18 }}><GhostMark size={26} />GhostSlot</div>}
+        <div className="kick">{mode === "signup" ? "Create your account" : "Sign in"}</div>
+        <h2 className="auth-title">Find a free room <span>in seconds.</span></h2>
+        <p className="auth-lede">For CU students and faculty. Random uncles still need not apply.</p>
+      </div>
+
+      {config?.demo && (
+        <div className="demo-cta">
+          <button type="button" onClick={tryDemo} disabled={busy} className="btn btn-amber btn-lg btn-block" style={{ cursor: busy ? "wait" : "pointer" }}>
+            {busy ? <Loader2 size={16} className="gs-spin" /> : null} Try the demo, no signup <ArrowRight size={16} className="arrow" />
+          </button>
+          <div className="cap">Opens the student demo. Nothing to fill in.</div>
+        </div>
+      )}
+
+      <div className="or">{config?.demo ? "or use your account" : "your account"}</div>
+
+      <div role="tablist" aria-label="Login or sign up" className="seg">
+        {[["login", "Login"], ["signup", "Sign up"]].map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => switchMode(id)}>{label}</button>
+        ))}
+      </div>
+
+      {!(mode === "signup" && (blocked || pending)) && !(mode === "signup" && step > 1) && <RolePicker role={role} setRole={setRole} />}
+
+      {mode === "login" && (
+        <div className="gx-stack-sm" style={{ gap: 10 }}>
+          <Field icon={Contact2}><input className="input" aria-label={meta.idLabel} autoComplete="username" value={roll} onChange={(e) => setRoll(e.target.value)} placeholder={`${meta.idLabel[0].toUpperCase()}${meta.idLabel.slice(1)} (e.g. ${meta.idExample})`} maxLength={15} /></Field>
+          <Field icon={Lock}>
+            <input className="input has-btn" aria-label="Password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && login()} type={showPass ? "text" : "password"} placeholder="Password" maxLength={128} />
+            <button type="button" className="field-btn" onClick={() => setShowPass((v) => !v)} aria-label={showPass ? "Hide password" : "Show password"}>{showPass ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+          </Field>
+          <ErrorBox>{error}</ErrorBox>
+          <button type="button" onClick={login} disabled={busy} className="btn btn-light btn-block" style={{ marginTop: 2 }}>{busy ? <Loader2 size={15} className="gs-spin" /> : null} Log in</button>
+          {demoCred && (
+            <div className="cred">
+              <span>{meta.label.toLowerCase()} demo <span aria-hidden="true">→</span> <b>{demoCred.roll}</b> · <b>{demoCred.password}</b></span>
+              <button type="button" className="btn btn-ghost btn-xs" onClick={() => { setRoll(demoCred.roll); setPass(demoCred.password); }}>Fill {meta.label.toLowerCase()} demo</button>
+            </div>
           )}
         </div>
+      )}
 
-        <div role="tablist" style={{ display: "flex", gap: 6, marginBottom: 18, background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: 4 }}>
-          {[["login", "Login"], ["signup", "Sign up"]].map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={mode === id} onClick={() => switchMode(id)} style={{ flex: 1, background: mode === id ? "rgba(196,181,253,0.09)" : "transparent", color: mode === id ? C.text : C.sub, border: "none", borderRadius: 10, padding: "10px 0", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>{label}</button>
-          ))}
-        </div>
+      {mode === "signup" && blocked && <AgeBlocked until={blockedUntil} onDone={() => switchMode("login")} />}
 
-        {!(mode === "signup" && (blocked || pending)) && !(mode === "signup" && step > 1) && <div style={{ marginBottom: 14 }}><RolePicker role={role} setRole={setRole} /></div>}
+      {mode === "signup" && !blocked && pending && <GuardianPending pending={pending} onDone={() => { setPending(null); switchMode("login"); }} />}
 
-        {mode === "login" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <Field icon={Contact2}><input aria-label={meta.idLabel} autoComplete="username" value={roll} onChange={(e) => setRoll(e.target.value)} placeholder={`${meta.idLabel} (e.g. ${meta.idExample})`} style={inputStyle} maxLength={15} /></Field>
-            <Field icon={Lock}>
-              <input autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && login()} type={showPass ? "text" : "password"} placeholder="password" style={{ ...inputStyle, paddingRight: 38 }} maxLength={128} />
-              <button onClick={() => setShowPass((s) => !s)} aria-label={showPass ? "Hide password" : "Show password"} style={{ position: "absolute", right: 2, top: "50%", transform: "translateY(-50%)", width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer" }}>{showPass ? <EyeOff size={15} color={C.muted} /> : <Eye size={15} color={C.muted} />}</button>
-            </Field>
-            <ErrorBox>{error}</ErrorBox>
-            <button onClick={login} disabled={busy} style={{ ...silverBtn, marginTop: 4, opacity: busy ? 0.7 : 1 }}>{busy ? <Loader2 size={15} className="gs-spin" /> : null} Log in</button>
-            {(config?.demos?.[role] || (role === "student" && config?.demo)) && (() => {
-              const d = config.demos?.[role] || config.demo;
-              return (
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, marginTop: 2 }}>
-                  <div style={{ fontSize: 11, color: "#857DA8", textAlign: "center", fontFamily: "'JetBrains Mono', monospace" }}>
-                    {meta.label.toLowerCase()} demo → {d.roll} · {d.password}
-                  </div>
-                  <button type="button" onClick={() => { setRoll(d.roll); setPass(d.password); }} style={{ background: "none", border: `1px solid ${C.line2}`, color: C.sub, borderRadius: 999, padding: "3px 10px", fontSize: 11, cursor: "pointer" }}>Fill {meta.label.toLowerCase()} demo</button>
-                </div>
-              );
-            })()}
-          </div>
-        )}
-
-        {mode === "signup" && blocked && <AgeBlocked until={blockedUntil} onDone={() => switchMode("login")} />}
-
-        {mode === "signup" && !blocked && pending && <GuardianPending pending={pending} onDone={() => { setPending(null); switchMode("login"); }} />}
-
-        {mode === "signup" && !blocked && !pending && (
-          <div>
-            <Stepper step={step} />
-            {step === 1 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <Field icon={UserIcon}><input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="full name" style={inputStyle} maxLength={60} /></Field>
-                <Field icon={Contact2}><input aria-label={meta.idLabel} autoComplete="username" value={roll} onChange={(e) => setRoll(e.target.value)} onKeyDown={(e) => e.key === "Enter" && nextFromDetails()} placeholder={`${meta.idLabel} (e.g. ${meta.idExample})`} style={inputStyle} maxLength={15} /></Field>
-                {meta.departments && (
-                  <Field icon={Building2}>
-                    <select aria-label={meta.deptLabel} value={department} onChange={(e) => setDepartment(e.target.value)} style={{ ...selectStyle, width: "100%", paddingLeft: 36 }}>
-                      <option value="">{meta.deptLabel}</option>
-                      {meta.departments.map((d) => <option key={d} value={d}>{d}</option>)}
-                    </select>
-                  </Field>
-                )}
-                <ErrorBox>{error}</ErrorBox>
-                <button onClick={nextFromDetails} style={{ ...silverBtn, marginTop: 4 }}>Continue <ArrowRight size={15} /></button>
-              </div>
-            )}
-            {step === 2 && (
-              <AgeGate
-                role={role}
-                onVerified={(tok, minor) => { setAgeToken(tok); setIsMinor(minor); setError(""); setStep(3); }}
-                onBlocked={(until) => setBlockedUntil(until || Date.now() + 24 * 3600 * 1000)}
-                onBack={() => setStep(1)}
-              />
-            )}
-            {step === 2 && error && <div style={{ marginTop: 10 }}><ErrorBox>{error}</ErrorBox></div>}
-            {step === 3 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {isMinor ? (
-                  <div style={{ fontSize: 12, color: C.amber, background: "rgba(245,181,68,0.08)", border: "1px solid rgba(245,181,68,0.25)", borderRadius: 10, padding: "8px 10px", lineHeight: 1.45 }}>
-                    <b>Under 18:</b> set your password now. Your account starts working once a parent or guardian approves it (you'll get the link next). Birth date discarded.
-                  </div>
-                ) : (
-                  <div style={{ display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, fontSize: 11.5, color: C.green, background: "rgba(61,220,151,0.10)", border: "1px solid rgba(61,220,151,0.25)", borderRadius: 999, padding: "5px 10px" }}>
-                    <ShieldCheck size={12} /> Age verified · birth date discarded
-                  </div>
-                )}
-                <Field icon={Lock}>
-                  <input autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} type={showPass ? "text" : "password"} placeholder="create a password" style={{ ...inputStyle, paddingRight: 38 }} maxLength={128} />
-                  <button onClick={() => setShowPass((s) => !s)} aria-label={showPass ? "Hide password" : "Show password"} style={{ position: "absolute", right: 2, top: "50%", transform: "translateY(-50%)", width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer" }}>{showPass ? <EyeOff size={15} color={C.muted} /> : <Eye size={15} color={C.muted} />}</button>
+      {mode === "signup" && !blocked && !pending && (
+        <div className="gx-stack-sm" style={{ gap: 16 }}>
+          <Stepper step={step} />
+          {step === 1 && (
+            <div className="gx-stack-sm" style={{ gap: 10 }}>
+              <Field icon={UserIcon}><input className="input" aria-label="Full name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" maxLength={60} /></Field>
+              <Field icon={Contact2}><input className="input" aria-label={meta.idLabel} autoComplete="username" value={roll} onChange={(e) => setRoll(e.target.value)} onKeyDown={(e) => e.key === "Enter" && nextFromDetails()} placeholder={`${meta.idLabel[0].toUpperCase()}${meta.idLabel.slice(1)} (e.g. ${meta.idExample})`} maxLength={15} /></Field>
+              {meta.departments && (
+                <Field icon={Building2}>
+                  <select className="select" aria-label={meta.deptLabel} value={department} onChange={(e) => setDepartment(e.target.value)}>
+                    <option value="">{meta.deptLabel}</option>
+                    {meta.departments.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
                 </Field>
-                <Field icon={Lock}><input autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} type={showPass ? "text" : "password"} placeholder="confirm password" style={inputStyle} maxLength={128} /></Field>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                  {checks.map((c) => (
-                    <div key={c.label} style={{ fontSize: 11.5, color: c.ok ? C.green : C.sub, display: "flex", alignItems: "center", gap: 5 }}>
-                      <CheckCircle2 size={12} style={{ opacity: c.ok ? 1 : 0.35 }} /> {c.label}
-                    </div>
-                  ))}
-                </div>
-                <label style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 12.5, color: C.sub, lineHeight: 1.45, marginTop: 4, cursor: "pointer" }}>
-                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 2, accentColor: "#C4B5FD" }} />
-                  <span>I've read the <button type="button" onClick={() => setShowPrivacy(true)} style={{ background: "none", border: "none", padding: 0, color: C.text, textDecoration: "underline", cursor: "pointer", fontSize: 12.5 }}>privacy notice</button> and agree to GhostSlot using my name, {meta.idLabel}{meta.departments ? ` and ${meta.deptLabel.toLowerCase()}` : ""} to run my account.</span>
-                </label>
-                <ErrorBox>{error}</ErrorBox>
-                <button onClick={createAccount} disabled={busy} style={{ ...silverBtn, marginTop: 4, opacity: busy ? 0.7 : 1 }}>{busy ? <Loader2 size={15} className="gs-spin" /> : null} {isMinor ? "Continue to parent approval" : "Create account"}</button>
+              )}
+              <ErrorBox>{error}</ErrorBox>
+              <button type="button" onClick={nextFromDetails} className="btn btn-light btn-block" style={{ marginTop: 2 }}>Continue <ArrowRight size={15} className="arrow" /></button>
+            </div>
+          )}
+          {step === 2 && (
+            <AgeGate
+              role={role}
+              onVerified={(tok, minor) => { setAgeToken(tok); setIsMinor(minor); setError(""); setStep(3); }}
+              onBlocked={(until) => setBlockedUntil(until || Date.now() + 24 * 3600 * 1000)}
+              onBack={() => setStep(1)}
+            />
+          )}
+          {step === 2 && error && <ErrorBox>{error}</ErrorBox>}
+          {step === 3 && (
+            <div className="gx-stack-sm" style={{ gap: 10 }}>
+              {isMinor ? (
+                <div className="note"><ShieldCheck size={14} /><span><b>Under 18:</b> set your password now. Your account starts working once a parent or guardian approves it (you'll get the link next). Birth date discarded.</span></div>
+              ) : (
+                <span className="badge" style={{ alignSelf: "flex-start" }}><ShieldCheck size={12} /> Age verified · birth date discarded</span>
+              )}
+              <Field icon={Lock}>
+                <input className="input has-btn" aria-label="Create a password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} type={showPass ? "text" : "password"} placeholder="Create a password" maxLength={128} />
+                <button type="button" className="field-btn" onClick={() => setShowPass((v) => !v)} aria-label={showPass ? "Hide password" : "Show password"}>{showPass ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+              </Field>
+              <Field icon={Lock}><input className="input" aria-label="Confirm password" autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} type={showPass ? "text" : "password"} placeholder="Confirm password" maxLength={128} /></Field>
+              <div className="pwcheck">
+                {checks.map((c) => (
+                  <div key={c.label} className={c.ok ? "ok" : ""}><CheckCircle2 size={13} style={{ opacity: c.ok ? 1 : 0.5 }} /> {c.label}</div>
+                ))}
               </div>
-            )}
-          </div>
-        )}
+              <label className="check" style={{ marginTop: 4 }}>
+                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                <span>I've read the <button type="button" className="linklike" onClick={() => setShowPrivacy(true)}>privacy notice</button> and agree to GhostSlot using my name, {meta.idLabel}{meta.departments ? ` and ${meta.deptLabel.toLowerCase()}` : ""} to run my account.</span>
+              </label>
+              <ErrorBox>{error}</ErrorBox>
+              <button type="button" onClick={createAccount} disabled={busy} className="btn btn-light btn-block" style={{ marginTop: 2 }}>{busy ? <Loader2 size={15} className="gs-spin" /> : null} {isMinor ? "Continue to parent approval" : "Create account"}</button>
+            </div>
+          )}
+        </div>
+      )}
 
-        <button onClick={() => setShowPrivacy(true)} style={{ marginTop: 22, background: "none", border: "none", color: C.muted, fontSize: 11.5, cursor: "pointer", display: "flex", alignItems: "center", gap: 5, alignSelf: "center" }}>
-          <ShieldCheck size={12} /> Privacy notice · no trackers · no ads
-        </button>
-      </div>
+      <button type="button" onClick={() => setShowPrivacy(true)} className="btn btn-quiet btn-sm" style={{ alignSelf: "center" }}>
+        <ShieldCheck size={13} /> Privacy notice · no trackers · no ads
+      </button>
+
       <AboutGhostSlot />
       {showPrivacy && <PrivacyNotice onClose={() => setShowPrivacy(false)} />}
+    </div>
+  );
+
+  if (embedded) return body;
+  return (
+    <div style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--ink)", display: "flex", justifyContent: "center", padding: "32px 22px" }}>
+      <div style={{ width: "100%", maxWidth: 460 }}>{body}</div>
     </div>
   );
 }

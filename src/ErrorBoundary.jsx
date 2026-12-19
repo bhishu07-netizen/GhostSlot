@@ -14,10 +14,10 @@ export default class ErrorBoundary extends React.Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div role="alert" style={{ margin: "0 18px", background: "#120F1E", border: "1px solid rgba(255,107,107,0.3)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 700 }}><AlertTriangle size={16} color="#FF8B8B" /> This screen hit a snag</div>
-        <div style={{ fontSize: 12.5, color: "#CFC7EC" }}>Nothing you saved is lost. Try again, or switch tabs.</div>
-        <button onClick={() => this.setState({ error: null })} style={{ alignSelf: "flex-start", background: "linear-gradient(180deg, #C4B5FD, #8B5CF6)", color: "#0A0812", border: "none", borderRadius: 10, padding: "8px 12px", fontWeight: 700, fontSize: 12.5, cursor: "pointer", display: "flex", gap: 5, alignItems: "center" }}>
+      <div role="alert" className="note note-err" style={{ flexDirection: "column", alignItems: "stretch", gap: 10 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600, color: "var(--ink)" }}><AlertTriangle size={16} /> This screen hit a snag</div>
+        <div className="muted">Nothing you saved is lost. Try again, or switch tabs.</div>
+        <button type="button" className="btn btn-light btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => this.setState({ error: null })}>
           <RefreshCw size={13} /> Try again
         </button>
       </div>

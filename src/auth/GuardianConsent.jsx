@@ -5,12 +5,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ShieldCheck, CheckCircle2, Loader2, AlertTriangle, Trash2 } from "lucide-react";
 import { api } from "../api";
-import { BrandMark, Wordmark } from "../brand/BrandMark";
+import { GhostMark } from "../brand/BrandMark";
 
-const C = { text: "#F4F1FF", sub: "#A39CC4", muted: "#6A6390", line: "rgba(196,181,253,0.08)", line2: "#322A50", green: "#3DDC97", red: "#FF8B8B", amber: "#F5B544", ink: "#0A0812" };
-const input = { width: "100%", background: "rgba(0,0,0,0.32)", border: `1px solid ${C.line2}`, borderRadius: 12, padding: "11px 12px", color: C.text, fontSize: 13.5, outline: "none" };
-const primary = { background: "linear-gradient(180deg, #F1ECFF, #A78BFA)", color: C.ink, border: "none", borderRadius: 12, padding: "12px 14px", fontWeight: 700, fontSize: 14.5, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 };
-const ghost = { background: "rgba(255,255,255,0.06)", color: C.text, border: `1px solid ${C.line2}`, borderRadius: 12, padding: "10px 12px", fontWeight: 600, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const fmt = (ts) => new Date(ts).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -70,101 +66,100 @@ export default function GuardianConsent() {
 
   const child = info?.child;
   return (
-    <div style={{ fontFamily: "'Inter', sans-serif", minHeight: "100vh", color: C.text, background: "radial-gradient(640px 420px at 50% 10%, rgba(190,196,212,.10), transparent 65%), #07060C" }}>
-      <style>{`* { box-sizing: border-box; } input::placeholder { color: #6A6390; } select option { background: #100D1B; color: #F4F1FF; } @keyframes gs-spin { to { transform: rotate(360deg); } } .gs-spin { animation: gs-spin 0.9s linear infinite; }`}</style>
-      <main style={{ maxWidth: 520, margin: "0 auto", padding: "28px 20px 40px", display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <BrandMark size={40} /><Wordmark size={22} />
+    <div className="guardian">
+      <main>
+        <a href="/" className="gx-word" style={{ alignSelf: "flex-start" }} aria-label="GhostSlot home"><GhostMark size={26} />GhostSlot</a>
+        <div>
+          <div className="kick">DPDP Act 2023 · section 9</div>
+          <h1>Parent or guardian <span>consent.</span></h1>
         </div>
-        <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, margin: 0 }}>Parent / guardian consent</h1>
 
-        {loadErr && <Box tone="red"><AlertTriangle size={15} /> {loadErr}</Box>}
-        {!loadErr && !info && <div style={{ color: C.sub, fontSize: 13 }}>Loading…</div>}
+        {loadErr && <Box tone="red"><AlertTriangle size={15} /> <span>{loadErr}</span></Box>}
+        {!loadErr && !info && <div className="small muted" role="status">Loading…</div>}
 
         {done === "approved" && (
-          <Box tone="green"><CheckCircle2 size={16} /> <span>Approved. <b>{child?.name}</b> can now log in. Keep this link: you can come back to it any time to withdraw consent and delete their account.</span></Box>
+          <Box tone="ok"><CheckCircle2 size={16} /> <span>Approved. <b>{child?.name}</b> can now log in. Keep this link: you can come back to it any time to withdraw consent and delete their account.</span></Box>
         )}
-        {done === "withdrawn" && <Box tone="green"><CheckCircle2 size={16} /> <span>Done. The account and everything stored with it has been deleted.</span></Box>}
+        {done === "withdrawn" && <Box tone="ok"><CheckCircle2 size={16} /> <span>Done. The account and everything stored with it has been deleted.</span></Box>}
 
         {info && !done && (
           <>
             <Card>
-              <div style={{ fontSize: 13.5, lineHeight: 1.55 }}>
-                <b>{child.name}</b> (roll number <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{child.roll}</span>) wants to use
-                <b> GhostSlot</b>, a student-built campus app at Chandigarh University. Because they're under 18, India's Digital Personal Data Protection Act, 2023 needs your consent first.
-              </div>
-              {info.status === "pending" && <div style={{ fontSize: 11.5, color: C.muted, marginTop: 8 }}>This request expires on {fmt(info.expiresAt)} IST.</div>}
-              {info.status === "approved" && <div style={{ fontSize: 12, color: C.green, marginTop: 8 }}>You approved this on {fmt(info.consentAt)} IST.</div>}
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--ink-2)" }}>
+                <b style={{ color: "var(--ink)" }}>{child.name}</b> (roll number <span className="mono" style={{ color: "var(--ink)" }}>{child.roll}</span>) wants to use
+                <b style={{ color: "var(--ink)" }}> GhostSlot</b>, a student-built campus app at Chandigarh University. Because they're under 18, India's Digital Personal Data Protection Act, 2023 needs your consent first.
+              </p>
+              {info.status === "pending" && <p className="small faint" style={{ margin: "10px 0 0" }}>This request expires on {fmt(info.expiresAt)} IST.</p>}
+              {info.status === "approved" && <p className="small" style={{ margin: "10px 0 0", color: "var(--ink)" }}>You approved this on {fmt(info.consentAt)} IST.</p>}
             </Card>
 
             <Card>
               <List title="What GhostSlot stores" items={STORED} />
-              <div style={{ height: 10 }} />
+              <div style={{ height: 18 }} />
               <List title="What it's used for" items={USED_FOR} />
-              <div style={{ fontSize: 12, color: C.sub, marginTop: 10, lineHeight: 1.5 }}>
+              <p className="small muted" style={{ margin: "16px 0 0" }}>
                 You can withdraw consent at any time from this page. That deletes the account immediately. Your child can also delete it themselves.
-              </div>
+              </p>
             </Card>
 
             {info.status === "pending" && (
               <Card>
-                <div style={{ fontWeight: 700, marginBottom: 10, display: "flex", gap: 6, alignItems: "center" }}><ShieldCheck size={15} /> Approve</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <input aria-label="Your full name" value={gName} onChange={(e) => setGName(e.target.value)} placeholder="your full name" maxLength={60} style={input} />
-                  <select aria-label="Relation" value={relation} onChange={(e) => setRelation(e.target.value)} style={input}>
+                <div className="sec" style={{ marginBottom: 14 }}><b>Approve</b></div>
+                <div className="gx-stack-sm" style={{ gap: 10 }}>
+                  <input className="input" aria-label="Your full name" value={gName} onChange={(e) => setGName(e.target.value)} placeholder="Your full name" maxLength={60} />
+                  <select className="select" aria-label="Relation" value={relation} onChange={(e) => setRelation(e.target.value)}>
                     <option value="">I am their…</option>
                     <option value="Parent">Parent</option>
                     <option value="Legal guardian">Legal guardian</option>
                   </select>
-                  <div>
-                    <div style={{ fontSize: 11, color: C.sub, marginBottom: 6 }}>Your date of birth (to confirm you're an adult; checked once, not saved)</div>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <select aria-label="Day" value={d} onChange={(e) => setD(e.target.value)} style={{ ...input, flex: 0.8 }}><option value="">Day</option>{Array.from({ length: 31 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}</select>
-                      <select aria-label="Month" value={m} onChange={(e) => setM(e.target.value)} style={{ ...input, flex: 1.4 }}><option value="">Month</option>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select>
-                      <select aria-label="Year" value={y} onChange={(e) => setY(e.target.value)} style={{ ...input, flex: 1 }}><option value="">Year</option>{years.map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                  <div style={{ display: "grid", gap: 8 }}>
+                    <div className="small muted">Your date of birth (to confirm you're an adult; checked once, not saved)</div>
+                    <div className="dob">
+                      <select className="select" aria-label="Day" value={d} onChange={(e) => setD(e.target.value)}><option value="">Day</option>{Array.from({ length: 31 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                      <select className="select" aria-label="Month" value={m} onChange={(e) => setM(e.target.value)}><option value="">Month</option>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select>
+                      <select className="select" aria-label="Year" value={y} onChange={(e) => setY(e.target.value)}><option value="">Year</option>{years.map((n) => <option key={n} value={n}>{n}</option>)}</select>
                     </div>
                   </div>
-                  <label style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 12.5, color: C.sub, lineHeight: 1.45, cursor: "pointer" }}>
-                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 2 }} />
+                  <label className="check">
+                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
                     <span>I'm {child.name}'s parent or legal guardian, and I consent to GhostSlot processing their data as described above.</span>
                   </label>
                   {err && <Box tone="red">{err}</Box>}
-                  <button onClick={approve} disabled={busy} style={{ ...primary, opacity: busy ? 0.7 : 1 }}>{busy ? <Loader2 size={15} className="gs-spin" /> : <ShieldCheck size={15} />} Approve account</button>
-                  <button onClick={withdraw} disabled={busy} style={ghost}>Decline and delete this request</button>
+                  <button type="button" onClick={approve} disabled={busy} className="btn btn-light btn-block">{busy ? <Loader2 size={15} className="gs-spin" /> : <ShieldCheck size={15} />} Approve account</button>
+                  <button type="button" onClick={withdraw} disabled={busy} className="btn btn-ghost btn-block">Decline and delete this request</button>
                 </div>
               </Card>
             )}
 
             {info.status === "approved" && (
               <Card>
-                <div style={{ fontWeight: 700, marginBottom: 8 }}>Withdraw consent</div>
-                <div style={{ fontSize: 12.5, color: C.sub, marginBottom: 10 }}>This deletes {child.name}'s GhostSlot account and signs them out everywhere. It can't be undone.</div>
-                {err && <div style={{ marginBottom: 8 }}><Box tone="red">{err}</Box></div>}
+                <div className="sec" style={{ marginBottom: 12 }}><b>Withdraw consent</b></div>
+                <p className="small muted" style={{ margin: "0 0 12px" }}>This deletes {child.name}'s GhostSlot account and signs them out everywhere. It can't be undone.</p>
+                {err && <div style={{ marginBottom: 10 }}><Box tone="red">{err}</Box></div>}
                 {!confirmWithdraw
-                  ? <button onClick={() => setConfirmWithdraw(true)} style={{ ...ghost, color: C.red }}><Trash2 size={14} /> Withdraw consent</button>
-                  : <button onClick={withdraw} disabled={busy} style={{ ...ghost, background: "#FF6B6B", color: C.ink, border: "none" }}>{busy ? <Loader2 size={14} className="gs-spin" /> : <Trash2 size={14} />} Yes, delete the account</button>}
+                  ? <button type="button" onClick={() => setConfirmWithdraw(true)} className="btn btn-danger-ghost"><Trash2 size={14} /> Withdraw consent</button>
+                  : <button type="button" onClick={withdraw} disabled={busy} className="btn btn-danger">{busy ? <Loader2 size={14} className="gs-spin" /> : <Trash2 size={14} />} Yes, delete the account</button>}
               </Card>
             )}
           </>
         )}
-        <div style={{ fontSize: 11, color: C.muted, textAlign: "center", marginTop: 6 }}>No trackers · no ads · fonts served by GhostSlot</div>
+        <div className="g-foot">No trackers · no ads · fonts served by GhostSlot</div>
       </main>
     </div>
   );
 }
 
 function Card({ children }) {
-  return <div style={{ background: "#100D1B", border: `1px solid ${C.line}`, borderRadius: 16, padding: 16 }}>{children}</div>;
+  return <section className="g-card">{children}</section>;
 }
 function List({ title, items }) {
   return (
     <div>
-      <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1.5, color: C.sub, marginBottom: 6 }}>{title.toUpperCase()}</div>
-      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.6, color: "#CFC7EC" }}>{items.map((t) => <li key={t}>{t}</li>)}</ul>
+      <div className="sec">{title}</div>
+      <ul className="g-list">{items.map((t) => <li key={t}>{t}</li>)}</ul>
     </div>
   );
 }
 function Box({ tone, children }) {
-  const col = tone === "green" ? C.green : C.red;
-  return <div role={tone === "red" ? "alert" : "status"} style={{ fontSize: 12.5, color: col, background: `${col}14`, border: `1px solid ${col}40`, borderRadius: 12, padding: "10px 12px", display: "flex", gap: 8, alignItems: "flex-start" }}>{children}</div>;
+  return <div role={tone === "red" ? "alert" : "status"} className={`note${tone === "red" ? " note-err" : ""}`} style={tone === "red" ? undefined : { color: "var(--ink)" }}>{children}</div>;
 }
