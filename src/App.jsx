@@ -1244,7 +1244,7 @@ export default function GhostSlot() {
           <div className="gx-scroll" key={view}>
       {bookAsk && (
         <div role="dialog" aria-modal="true" aria-label="What is this booking for?" onClick={() => setBookAsk(null)} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(7,6,12,0.72)", display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 16 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "rgba(255,255,255,0.035)", border: "1px solid rgba(196,181,253,0.14)", borderRadius: 20, padding: 18, display: "flex", flexDirection: "column", gap: 10, marginBottom: "env(safe-area-inset-bottom)" }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "linear-gradient(180deg, #17132A, #0E0B18)", boxShadow: "0 30px 80px -20px #000", border: "1px solid rgba(196,181,253,0.14)", borderRadius: 20, padding: 18, display: "flex", flexDirection: "column", gap: 10, marginBottom: "env(safe-area-inset-bottom)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
               <div>
                 <div style={{ fontSize: 11, color: "#A39CC4", fontFamily: "'JetBrains Mono', monospace", letterSpacing: 0.5 }}>BOOK AN EMPTY ROOM</div>
