@@ -12,10 +12,13 @@ import "@fontsource/jetbrains-mono/500.css";
 import "./shell.css";
 import App from "./App.jsx";
 const GuardianConsent = lazy(() => import("./auth/GuardianConsent.jsx"));
+const LegalPage = lazy(() => import("./auth/LegalPage.jsx"));
 
 // /guardian#<code> is the parent/guardian consent page for under-18 students.
 const path = window.location.pathname.replace(/\/+$/, "");
-const Root = path === "/guardian" ? GuardianConsent : App;
+// /terms and /privacy are public pages.
+const LEGAL = { "/terms": "terms", "/privacy": "privacy" };
+const Root = path === "/guardian" ? GuardianConsent : LEGAL[path] ? () => <LegalPage page={LEGAL[path]} /> : App;
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -16,6 +16,7 @@ import WhereAmI from "./WhereAmI";
 import ErrorBoundary from "./ErrorBoundary";
 import CampusScene from "./campus3d/CampusScene";
 import Sheet from "./ui/Sheet";
+import { BestSkeleton, ScreenSkeleton } from "./ui/Skeleton";
 import { placeList, findPlace, walkMinutes, walkLabel, loadLocation, saveLocation } from "./location";
 import { loadState, saveState, clearState, cleanSlots, cleanRoomSlots } from "./persist";
 
@@ -24,7 +25,7 @@ const CampusAI = lazy(() => import("./CampusAI"));
 const CampusMap = lazy(() => import("./CampusMap"));
 const FacultyHome = lazy(() => import("./roles/FacultyHome"));
 function ScreenLoading() {
-  return <div role="status" className="note"><RefreshCw size={14} className="gs-spin" /> Loading…</div>;
+  return <ScreenSkeleton />;
 }
 
 // =========================================================================
@@ -1316,7 +1317,7 @@ export default function GhostSlot() {
             <div className="note"><CalendarClock size={14} /><span>You only have <b>{fmtMin(myAvailableNow)}</b> free right now on your timetable, short of your {prefs.duration || 30} min ask.</span></div>
           )}
 
-          {bestMatch ? (() => {
+          {aiStatus === "loading" ? <BestSkeleton /> : bestMatch ? (() => {
             const { room, status, score } = bestMatch;
             const mine = booking && booking.roomId === room.id;
             const canBookBest = room.bookable !== false && status.free && !mine;
@@ -1539,6 +1540,7 @@ export default function GhostSlot() {
             <div className="wrap" style={{ gap: 8, marginTop: 4 }}>
               {!currentUser.isDemo && <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleLogout(true)}><LogOut size={13} /> Sign out everywhere</button>}
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowPrivacy(true)}><Info size={13} /> Privacy notice</button>
+              <a className="btn btn-ghost btn-sm" href="/terms" target="_blank" rel="noopener"><Info size={13} /> Terms</a>
               {!currentUser.isDemo && <button type="button" className="btn btn-danger-ghost btn-sm" aria-expanded={deleteOpen} onClick={() => { setDeleteOpen((o) => !o); setDeleteErr(""); }}><Trash2 size={13} /> Delete my account</button>}
             </div>
             {currentUser.isDemo && <p className="small muted" style={{ margin: 0 }}>This is a shared judges' demo account, so <i>Sign out everywhere</i> and <i>Delete my account</i> are switched off. Sign up to try them.</p>}

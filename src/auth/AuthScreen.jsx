@@ -325,7 +325,7 @@ export default function AuthScreen({ onAuthed, embedded = false }) {
     setError("");
     if (!strong) { setError("Your password needs every tick below."); return; }
     if (pass !== pass2) { setError("Passwords don't match. Focus."); return; }
-    if (!consent) { setError("Please read and accept the privacy notice."); return; }
+    if (!consent) { setError("Please read and accept the privacy notice and terms."); return; }
     setBusy(true);
     try {
       const res = await api("/auth/signup", { method: "POST", body: { role, department: meta.departments ? department : undefined, name: name.trim(), roll: roll.trim(), password: pass, consent: true, ageToken } });
@@ -440,7 +440,7 @@ export default function AuthScreen({ onAuthed, embedded = false }) {
               </div>
               <label className="check" style={{ marginTop: 4 }}>
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                <span>I've read the <button type="button" className="linklike" onClick={() => setShowPrivacy(true)}>privacy notice</button> and agree to GhostSlot using my name, {meta.idLabel}{meta.departments ? ` and ${meta.deptLabel.toLowerCase()}` : ""} to run my account.</span>
+                <span>I've read the <button type="button" className="linklike" onClick={() => setShowPrivacy(true)}>privacy notice</button>, agree to the <a className="linklike" href="/terms" target="_blank" rel="noopener">terms</a>, and agree to GhostSlot using my name, {meta.idLabel}{meta.departments ? ` and ${meta.deptLabel.toLowerCase()}` : ""} to run my account.</span>
               </label>
               <ErrorBox>{error}</ErrorBox>
               <button type="button" onClick={createAccount} disabled={busy} className="btn btn-light btn-block" style={{ marginTop: 2 }}>{busy ? <Loader2 size={15} className="gs-spin" /> : null} {isMinor ? "Continue to parent approval" : "Create account"}</button>
@@ -452,6 +452,7 @@ export default function AuthScreen({ onAuthed, embedded = false }) {
       <button type="button" onClick={() => setShowPrivacy(true)} className="btn btn-quiet btn-sm" style={{ alignSelf: "center" }}>
         <ShieldCheck size={13} /> Privacy notice · no trackers · no ads
       </button>
+      <p className="small faint" style={{ margin: "-12px 0 0", textAlign: "center" }}><a className="linklike" href="/terms">Terms</a> · <a className="linklike" href="/privacy">Privacy page</a></p>
 
       <AboutGhostSlot />
       {showPrivacy && <PrivacyNotice onClose={() => setShowPrivacy(false)} />}

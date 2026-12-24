@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ShieldCheck, CheckCircle2, Loader2, AlertTriangle, Trash2 } from "lucide-react";
 import { api } from "../api";
 import { GhostMark } from "../brand/BrandMark";
+import { LinesSkeleton } from "../ui/Skeleton";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const fmt = (ts) => new Date(ts).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -75,7 +76,7 @@ export default function GuardianConsent() {
         </div>
 
         {loadErr && <Box tone="red"><AlertTriangle size={15} /> <span>{loadErr}</span></Box>}
-        {!loadErr && !info && <div className="small muted" role="status">Loading…</div>}
+        {!loadErr && !info && <Card><LinesSkeleton label="Loading" widths={["92%", "100%", "64%", "78%", "46%"]} /></Card>}
 
         {done === "approved" && (
           <Box tone="ok"><CheckCircle2 size={16} /> <span>Approved. <b>{child?.name}</b> can now log in. Keep this link: you can come back to it any time to withdraw consent and delete their account.</span></Box>
@@ -98,7 +99,7 @@ export default function GuardianConsent() {
               <div style={{ height: 18 }} />
               <List title="What it's used for" items={USED_FOR} />
               <p className="small muted" style={{ margin: "16px 0 0" }}>
-                You can withdraw consent at any time from this page. That deletes the account immediately. Your child can also delete it themselves.
+                You can withdraw consent at any time from this page. That deletes the account immediately. Your child can also delete it themselves. Read the full <a className="linklike" href="/privacy" target="_blank" rel="noopener">privacy notice</a> and <a className="linklike" href="/terms" target="_blank" rel="noopener">terms</a>.
               </p>
             </Card>
 

@@ -5,7 +5,7 @@ import Sheet from "../ui/Sheet";
 // Shown at signup and from the You tab.
 export const GRIEVANCE_CONTACT = "Team COGNIX (GhostSlot), Dept. of CSE, Chandigarh University";
 
-const SECTIONS = [
+export const PRIVACY_SECTIONS = [
   ["What we collect", [
     "Your name, your ID (student roll number or employee ID) and whether you're a student or a faculty member. Faculty also give their department.",
     "Your password, stored only as a salted scrypt hash. Nobody can read it back, including us.",
@@ -49,7 +49,7 @@ export default function PrivacyNotice({ onClose }) {
       wide
       footer={<button type="button" className="btn btn-light btn-block" onClick={onClose}>Got it</button>}
     >
-      {SECTIONS.map(([title, items]) => (
+      {PRIVACY_SECTIONS.map(([title, items]) => (
         <section key={title} className="pn-section">
           <div className="sec">{title}</div>
           <ul>{items.map((t) => <li key={t}>{t}</li>)}</ul>

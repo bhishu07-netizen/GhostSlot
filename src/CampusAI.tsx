@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Sparkles, X, Send, Mic, MicOff, Loader2, MapPin, Search, Compass } from "lucide-react";
+import { Sparkles, X, Send, Mic, MicOff, MapPin, Search, Compass } from "lucide-react";
+import { LinesSkeleton } from "./ui/Skeleton";
 
 // Point this at your backend. In dev with a proxy (Vite/CRA) "/api/ai/chat"
 // is fine as-is; in prod set VITE_CAMPUSAI_API_URL to the deployed backend.
@@ -167,7 +168,7 @@ export default function CampusAI({ buildContext, onViewSpace }) {
                 </div>
               ))}
               {loading && (
-                <div className="ai-thinking"><Loader2 size={13} className="gs-spin" /> CampusAI is thinking…</div>
+                <div className="ai-msg assistant"><LinesSkeleton label="CampusAI is thinking" className="ai-bubble sk-bubble" /></div>
               )}
             </div>
 
